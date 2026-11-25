@@ -2,7 +2,7 @@
  * 第三轮排版回归（2026-11-10，docs/ui-redesign.md §8）：
  *   - 面板 360px 宽（第四轮）；字号阶梯无 10px；图表轴字号 ≥ 11 且宽度可注入；
  *   - 对话框打开时面板切到流内模式（skc-panel--dialog），上升沿才触发搜索框聚焦；
- *   - 添加对话框：未搜索的教学空态 / 无匹配的恢复路径 / 直连代码的内联错误与重复提示；
+ *   - 添加对话框：未搜索的教学空态 / 无匹配的恢复路径 / 按代码添加动作行（常驻直连区块与内联错误已退役，2026-11-25 第 17 轮）；
  *   - 搜索竞态：慢响应不覆盖最新结果；
  *   - 客户端 store：重复添加不误报「数据已被其他页面更新」，版本冲突仍走刷新 + 提示；
  *   - 列表行具备 role=button；新增文案 key zh/en 双侧存在。
@@ -136,30 +136,99 @@ test("add · 未搜索给教学示例；无匹配给恢复路径并回显关键�
   }
 });
 
-test("add · 直连代码：校验失败与重复以内联错误呈现，输入即清除", async () => {
+test("add · 按代码添加动作行：无匹配即出现（600519 → sh600519），点击走 addSymbol + toast.added", async () => {
   const g = withGlobals(async () => okJson({ rows: [], error: null }));
   let add = null;
   try {
-    const responses = [
-      { ok: false, error: { status: 422, body: { error: "invalid-identity" } } },
-      { ok: false, error: { status: 409, body: { error: "duplicate" } } },
-    ];
-    const store = { addSymbol: async () => responses.shift(), setToast() {}, setShowAdd() {} };
+    const calls = [];
+    const toasts = [];
+    const store = {
+      addSymbol: async (...args) => { calls.push(args); return { ok: true, result: { symbol: { name: "贵州茅台" } } }; },
+      setToast: (msg) => toasts.push(msg),
+      setShowAdd() {},
+    };
     add = createAdd({ store });
     add.update(SNAP());
-    const direct = add.el.querySelector('input[data-field="direct"]');
-    const btn = add.el.querySelector(".skc-direct .skc-btn");
-    fire(g.h, direct, "xx");
-    btn.click();
+    const input = add.el.querySelector('input[data-field="query"]');
+    fire(g.h, input, "600519");
+    input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "无匹配 + 代码可归一化 → 动作行在");
+    assert.equal(action.getAttribute("aria-label"), t("add.direct-add", { code: "sh600519" }), "aria 标签带归一化代码");
+    assert.ok(action.textContent.includes("sh600519"), "行内展示归一化代码");
+    action.click();
     await sleep(10);
-    const first = add.el.querySelector(".skc-direct .skc-error");
-    assert.ok(first, "422 → 内联错误（不只靠底部 toast）");
-    assert.equal(first.textContent, t("add.not-found", { e: tErr("invalid-identity") }), "错误文案说明问题与恢复");
-    fire(g.h, direct, "xxy");
-    assert.equal(add.el.querySelector(".skc-direct .skc-error"), null, "输入即清除内联错误");
-    btn.click();
+    assert.deepEqual(calls[0], ["cn", "sh600519", null], "点击走 addSymbol(market, code, null)");
+    assert.ok(toasts.includes(t("toast.added", { name: "贵州茅台" })), "成功 toast 报行情名");
+  } finally {
+    add?.dispose();
+    g.restore();
+  }
+});
+
+test("add · 动作行失败反馈统一 toast：409 duplicate，直连内联错误机制退役", async () => {
+  const g = withGlobals(async () => okJson({ rows: [], error: null }));
+  let add = null;
+  try {
+    const toasts = [];
+    const store = {
+      addSymbol: async () => ({ ok: false, error: { status: 409, body: { error: "duplicate" } } }),
+      setToast: (msg) => toasts.push(msg),
+      setShowAdd() {},
+    };
+    add = createAdd({ store });
+    add.update(SNAP());
+    const input = add.el.querySelector('input[data-field="query"]');
+    fire(g.h, input, "600519");
+    input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "无匹配 → 动作行在");
+    action.click();
     await sleep(10);
-    assert.equal(add.el.querySelector(".skc-direct .skc-error").textContent, t("toast.duplicate"), "409 duplicate → 明确提示");
+    assert.ok(toasts.includes(t("toast.duplicate")), "409 → toast.duplicate");
+    assert.equal(add.el.querySelector(".skc-direct"), null, "常驻直连区块已退役");
+    assert.equal(add.el.querySelector('input[data-field="direct"]'), null, "直连输入框已退役");
+  } finally {
+    add?.dispose();
+    g.restore();
+  }
+});
+
+test("add · 动作行门控：教学空态/结果行存在/归一化失败不出；搜索失败仍出（R1 两态钉）", async () => {
+  const row = { id: "cn:sh600519", market: "cn", code: "sh600519", name: "贵州茅台", kind: "stock", source: "pool" };
+  const responses = [
+    okJson({ rows: [row], error: null }), // 600519 → 结果行存在
+    okJson({ rows: [], error: null }), // zzz → 无匹配
+    okJson({ rows: [], error: "smartbox-unavailable" }), // 失败态
+  ];
+  let seq = 0;
+  const g = withGlobals(async () => responses[seq++] ?? okJson({ rows: [], error: null }));
+  let add = null;
+  try {
+    const store = { addSymbol: async () => ({ ok: true, result: { symbol: { name: "x" } } }), setToast() {}, setShowAdd() {} };
+    add = createAdd({ store });
+    add.update(SNAP());
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "教学空态（未搜索）不出动作行");
+    const input = add.el.querySelector('input[data-field="query"]');
+    const enter = () => input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    fire(g.h, input, "600519");
+    enter();
+    await sleep(20);
+    assert.ok(add.el.querySelector('.skc-add-row:not([data-id="direct-add"])'), "结果行渲染");
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "结果行存在时不出动作行");
+    fire(g.h, input, "zzz");
+    enter();
+    await sleep(20);
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "归一化失败（zzz）不出动作行");
+    assert.equal(add.el.querySelector(".skc-guide").textContent, t("add.no-match", { q: "zzz" }), "无匹配文案改写后仍回显关键词");
+    fire(g.h, input, "600519");
+    enter();
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "搜索失败 + 零结果 → 动作行在（R1 两态钉）");
+    assert.ok(add.el.querySelector(".skc-error"), "statusEl 呈现搜索失败文案");
   } finally {
     add?.dispose();
     g.restore();

@@ -362,12 +362,6 @@ export const FLOAT_STYLE_TEXT = `
 .skc-add-name{font-size:13px;line-height:18px;font-weight:600;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skc-add-row .skc-code{flex:none;font-size:12px}
 .skc-add-action{display:inline-flex;align-items:center;flex:none;color:var(--skc-accent)}
-.skc-direct{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--skc-hairline-soft)}
-.skc-direct-row{display:flex;gap:8px;align-items:center}
-.skc-direct-row .skc-input{flex:1 1 auto;min-width:0}
-.skc-direct-row .skc-btn{flex:none;min-width:64px;min-height:34px}
-.skc-direct .skc-error{margin-top:0}
-.skc-direct > .skc-section-title{margin:0}
 
 /* 胶囊标的 picker / toast */
 .skc-capsule-picker{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--skc-text-2);min-width:0;flex:1 1 auto;white-space:nowrap}
