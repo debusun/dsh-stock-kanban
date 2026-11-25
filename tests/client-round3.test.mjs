@@ -68,12 +68,11 @@ const fire = (h, input, value) => {
   input.dispatchEvent(new h.window.Event("input", { bubbles: true }));
 };
 
-test("styles · 面板宽：一级 360px、二级（详情/添加/设置）按 data-surface 展开 420px；字号阶梯无 10px；对话框流内模式规则在位", () => {
+test("styles · 面板宽：一级/对话框（添加+设置）360px、详情 420px；字号阶梯无 10px；对话框流内模式规则在位", () => {
   const s = FLOAT_STYLE_TEXT;
   assert.ok(s.includes("width:min(var(--skc-panel-w),calc(100vw - 16px))"), "面板宽由表面变量决定（视口收窄）");
-  assert.ok(s.includes("--skc-panel-w:360px"), "一级列表 360px（第四轮）");
-  assert.ok(s.includes('.skc-panel[data-surface="dialog"]') && s.includes('.skc-panel[data-surface="detail"]'), "二级表面选择器在位");
-  assert.ok(s.includes("--skc-panel-w:420px"), "二级视图展开 420px（第五轮）");
+  assert.ok(s.includes('.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}'), "对话框表面收回 360px 与一级列表一致（第六轮 2026-11-25）");
+  assert.ok(s.includes('.skc-panel[data-surface="detail"]{--skc-panel-w:420px}'), "详情表面保持 420px（第五轮：图表与 hero 按其排版）");
   assert.equal(/font-size:\s*10(\.5)?px/.test(s), false, "字号阶梯无 10px（辅助文案不小于 11px）");
   assert.ok(s.includes(".skc-panel--dialog > .skc-header"), "对话框模式隐藏面板头");
   assert.ok(s.includes(".skc-dialog-layer{display:flex"), "对话框层为流内布局");
@@ -525,9 +524,9 @@ test("panel · 表面 data-surface 随视图切换：列表 / 详情 / 添加 / 
     panel.update(SNAP({ ui: { ...base, view: "detail", detailId: "s1", showAdd: false, showSettings: false } }));
     assert.equal(panel.el.dataset.surface, "detail", "详情 → 二级表面（420）");
     panel.update(SNAP({ ui: { ...base, view: "list", showAdd: true, showSettings: false } }));
-    assert.equal(panel.el.dataset.surface, "dialog", "添加对话框 → 二级表面（420）");
+    assert.equal(panel.el.dataset.surface, "dialog", "添加对话框 → dialog 表面（360）");
     panel.update(SNAP({ ui: { ...base, view: "list", showAdd: false, showSettings: true } }));
-    assert.equal(panel.el.dataset.surface, "dialog", "设置对话框 → 二级表面（420）");
+    assert.equal(panel.el.dataset.surface, "dialog", "设置对话框 → dialog 表面（360）");
   } finally {
     panel?.dispose();
     g.restore();

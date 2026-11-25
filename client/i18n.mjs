@@ -226,7 +226,7 @@ const en = {
   "app.settings": "Settings",
   "colorsem.title": "Trend colors",
   "colorsem.mode.redup": "Red up",
-  "colorsem.sub.redup": "CN convention",
+  "colorsem.sub.redup": "CN",
   "colorsem.mode.greenup": "Green up",
   "colorsem.sub.greenup": "International",
   "colorsem.mode.native": "Native",

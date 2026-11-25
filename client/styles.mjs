@@ -106,8 +106,10 @@ export const FLOAT_STYLE_TEXT = `
    不支持 backdrop-filter 时回落实底——真实半透明毛玻璃（2026-11-10 主人要求复刻） */
 .skc-panel { position:fixed; z-index:2147483000; }
 .skc-panel{--skc-panel-w:360px;width:min(var(--skc-panel-w),calc(100vw - 16px));max-height:calc(100dvh - 24px);display:flex;flex-direction:column;border-radius:10px;border:1px solid var(--skc-hairline);background:var(--skc-surface);background:color-mix(in srgb,var(--skc-base) 86%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 8px 24px rgba(0,0,0,.25);color:var(--skc-text);font:inherit;overflow:hidden}
-/* 二级视图（详情 / 添加 / 设置）：内容需要更宽的空间，宽度动态展开到 420px；视口更窄时仍由 100vw-16 收窄（第五轮 2026-11-10） */
-.skc-panel[data-surface="detail"],.skc-panel[data-surface="dialog"]{--skc-panel-w:420px}
+/* 详情 420px（第五轮 2026-11-10：图表封顶与 hero 双栏按其排版）；对话框（添加/设置）收回 360px 与一级列表一致
+   （第六轮 2026-11-25 主人提议——打开对话框零宽度跳动）；视口更窄时仍由 100vw-16 收窄 */
+.skc-panel[data-surface="detail"]{--skc-panel-w:420px}
+.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .skc-panel{background:var(--skc-surface)}
 }
