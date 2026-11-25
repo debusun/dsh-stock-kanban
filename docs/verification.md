@@ -1158,3 +1158,4 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **用户态还原**：探针误点曾写 ui.lastMarket=crypto，已还原 hk 并核验（列表活动 Tab 港股5、lastMarket 持久值投影一致）；添加框 market 为 createAdd 生命周期内粘性（既有设计非本轮引入），主人页面重载后按持久值回港股。
 - **未验证（不冒充已验证）**：发版链未跑（refresh-pools dry-run / bump / ci-parity / push 均未执行）；动作行视觉截图未成（如上）；移动端 sheet 真机复验待主人下次手机目验。
 - **主人点验回填**：待目验后回填。
+- **发版状态更新（2026-11-25 晚）**：主人拍板延后发版——等 DSH 0.2.3 rc 落地后先修 issue #1（[兼容性] `connection.requestRejection` 移除 → trust guard fail-closed 全路由 403；修复方向已在其正文：两代兼容分支 + Host 回环/同源回落），再随新版 sk 一并走发版链；期间四笔提交保持本地未 push。
