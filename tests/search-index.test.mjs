@@ -375,3 +375,33 @@ test("ADR-0008 场景回归（518850）：池行与 smartbox 行同码去重后�
   }
 });
 
+test("搜索：crypto 交易对全码剥报价后缀按 base 匹配（2026-11-25 Task 1：直连占位格式 BTC-USDT 此前搜不到）", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("down"); }; // OKX 清单不可达：仅本地 25 币表兜底
+  try {
+    const pair = await search("crypto", "BTC-USDT");
+    assert.ok(pair.rows.some((r) => r.id === "crypto:BTC-USDT"), "全码 -USDT 剥后缀命中本地表 BTC");
+    assert.equal(pair.error, "okx-unavailable", "OKX 不可达仍显式标记，不静默");
+    const lower = await search("crypto", "eth-usdt");
+    assert.ok(lower.rows.some((r) => r.id === "crypto:ETH-USDT"), "小写全码同样命中");
+    const miss = await search("crypto", "zzz-usdt");
+    assert.deepEqual(miss.rows, [], "base 不在本地表的伪交易对不产行");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("直连门禁：港柜 8xxxx 与美股点号类别股添加校验即拒（2026-11-25 Task 2：与搜索侧门禁同口径）", async () => {
+  const chainNever = { runChain: async () => { throw new Error("chain-must-not-be-called"); } };
+  const hkBare = await resolveDirect("hk", "80700", { chain: chainNever });
+  assert.deepEqual(hkBare, { ok: false, error: "invalid-format" }, "港柜 8xxxx 裸码拒收");
+  const hkPrefixed = await resolveDirect("hk", "hk80700", { chain: chainNever });
+  assert.deepEqual(hkPrefixed, { ok: false, error: "invalid-format" }, "港柜带前缀同样拒收");
+  const dotted = await resolveDirect("us", "BRK.B", { chain: chainNever });
+  assert.deepEqual(dotted, { ok: false, error: "invalid-format" }, "美股点号类别股拒收");
+  const chainOk = { runChain: async (_m, _ns, codes) => new Map(codes.map((c) => [c, { ok: true, value: { name: "stub " + c, price: 1 } }])) };
+  const aapl = await resolveDirect("us", "AAPL", { chain: chainOk });
+  assert.equal(aapl.ok, true, "AAPL 不被点号门禁误拒，走到行情路径");
+  assert.equal(aapl.identity.id, "us:AAPL");
+});
+
