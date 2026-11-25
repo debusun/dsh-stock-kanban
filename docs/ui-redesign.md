@@ -591,3 +591,13 @@ P3（产品，需主人决定）
 
 1. **实现（Q1）**：`client/panel.mjs` colorsem 行内 append 次序调整——`skc-colorsem-head` 先于 `skc-colorsem-sub` 落卡（原生卡本就 head 在顶零改动；CSS 不动，column flex 视觉序即 DOM 序）。选中描边/加粗/预览真渲染等既有语义全部不动。
 2. **测试（Q2）**：`tests/client-settings-colorsem.test.mjs` 新增三卡行内次序 deepEqual 钉（head→sub→preview 两卡 + head→preview 原生卡），先红后绿锁定；全量见 verification §12.68。
+
+### 8.21 第 17 轮：添加对话框单输入框归并 + 对话框表面收回 360px（2026-11-25）
+
+主人两张截图圈注两个问题：①「直接输入代码」输入框是否已被上方搜索框完全替代；②添加/设置两个对话框宽度能否与主面板一致。深入分析（上游依赖不对称：美股搜索仅腾讯 smartbox 单源、加密搜索仅 25 币表 + OKX 清单，行情链分别三源/双源；BTC-USDT 全码搜索实测不命中）后 grill 两轮九问定案 + 独立评审代理三轮八项（P1–P8）全闭环：
+
+1. **归并（Q1/Q6/Q7）**：常驻直连区块退役，搜索框唯一输入；无匹配/搜索失败且 `normalizeInputCode` 归一化成功时结果区出「按代码添加」动作行（结果行同款样式，已添加徽章禁点，落焦点归还扫描）；初始教学空态与结果行存在态不出；失败反馈统一 toast（conflict 守卫保留）；Enter 语义不变（只搜索）。服务端 `/symbols/add` 与 `resolveDirect` 行为不变——两条路本就同过行情校验，直连区从来只是"跳过发现"入口。文案随之改写：无匹配「没有找到「{q}」」、失败「搜索暂时不可用：{e}」，恢复语义移交动作行。
+2. **口径补齐（Q2/Q3）**：`searchCrypto` 剥交易对报价后缀按 base 匹配（BTC-USDT 直连占位格式此前恒搜不到）；`resolveDirect` 拒收港柜 8xxxx（CNY 与 HKD 身份模型不符）与美股点号类别股（报价链按点号切分取错标的），与搜索侧门禁同口径，拒收短路不触行情链（chainNever 桩钉死）。
+3. **宽度（Q4）**：`--skc-panel-w` 按表面拆分——`data-surface="dialog"`（添加+设置）收回 360px 与一级列表一致（打开对话框零宽度跳动，ResizeObserver 重锚定的 60px 横移消除）；`data-surface="detail"` 保持 420（图表封顶 400 与 hero 双栏按其排版）。设置页 en 副标 "CN convention"→"CN"（360 下面卡内宽 ~92px 压线裁尾；zh「A股惯例」不动）。
+4. **测试与契约变化**：round3 直连块（内联错误/重复提示）整体改写为动作行契约八断言；styles 面板宽钉改精确串（`.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}` / `[detail]=420px`）；i18n 退役 8 键、改写 2 键、新增 `add.direct-add`（zh/en 对称）；`.skc-direct*` 六条 CSS 规则退役；cdp-shot 新增 ⑤ 添加轮与 `--lang`（html lang 通道 + 可观测门）。GLOSSARY：行情链「直连添加校验」→「添加校验」、报价校验补门禁句、新增「按代码添加」。
+5. **验证**：见 verification §12.70（511/511；zh/en 实拍；动作行真 DOM 探针；favicon 404 宿主噪声定性）。**未发版**（主人拍板先落仓目验）。

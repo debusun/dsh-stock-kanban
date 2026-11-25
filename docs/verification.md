@@ -80,6 +80,7 @@
 | 12.67 | v0.3.12 发版（美股分时雪球腿 + 自管链熔断/量纲/diag + binance 加密备源；盘中实录驱动的多源韧性轮） |
 | 12.68 | 目验反馈第二轮（2026-11-17）：设置组三卡行内次序统一——选择框恒卡首行（hot-deploy 在役 + cdp-shot 实拍闭环 §12.64 实拍债） |
 | 12.69 | v0.3.13 发版（§12.68 设置组行内次序统一 攒批收口；2 笔提交 f3acc12→fd5bb2b） |
+| 12.70 | 添加对话框单输入框归并 + 对话框表面 360px（2026-11-25，未发版，独立评审 3 轮 P1–P8 闭环） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1146,3 +1147,14 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **发版链执行与偏差**：refresh-pools dry-run 未跑成——沙箱出口对 szse.cn fetch failed（与 §12.66/§12.67 同款站点侧限制）；0.3.10 刚刷、data/ 无变更预期，跳过 `--apply` 如实记录。bump（package.json + lock 根两处）→build（版本戳探针 `grep -cF 0.3.13 lib/client.js` =1）→全量 507/507→`scripts/ci-parity.sh` OK @fd5bb2b→轻量 tag→push（pre-push 钩子全绿：507/507 + 产物新鲜度）→release-monitor 两阶段判定 RELEASE_LIVE=yes。机读事实按纪律不手抄，可查：`gh run list --workflow=publish.yml --limit 3`、`npm view dsh-stock-kanban version dist-tags`、monitor 日志 /tmp/rel-0-3-13.log（会话临时区）。
 - **升级记录**：本机在役副本 = 目验期热部署同源字节（f3acc12 的 lib/client.js，0.3.12 版本戳；备份 .dsh-research/stock-kanban-hotdeploy/2026-11-17T02-00-48/），与发布版仅版本戳一行之差；装机 package.json 仍 0.3.12——`dshm_upgrade` 到 0.3.13 为幂等收口（重启后服务端 ESM 对齐）。data/ 与 0.3.12 一致（dry-run 跳过）。
 - **未验证（不冒充已验证）**：承 §12.68——green-up / native 档浏览器实拍未做；设置页三卡同构的主人点验待回填。
+
+## 12.70 添加对话框单输入框归并 + 对话框表面 360px（2026-11-25，未发版）
+
+- **内容**：主人两项目验决议（grill Q1–Q9 两轮定案 + 独立评审代理三轮 P1–P8 全闭环，台账 .dsh-research/addmerge-width-plan-review-scratch/ledger.md）——①添加对话框常驻「直接输入代码」区块退役：搜索框唯一输入，无匹配/搜索失败且代码可归一化时结果区渲染「按代码添加」动作行（skc-add-row[data-id=direct-add]，已添加态徽章禁点），失败反馈统一 toast（conflict 守卫保留）；②对话框表面（添加/设置）收回 360px 与一级列表一致，详情保持 420（图表/hero 排版锚）。随批修复：crypto 交易对全码（BTC-USDT）此前恒搜不到（剥报价后缀按 base 匹配）；添加校验拒收港柜 8xxxx 与美股点号类别股（与搜索侧门禁同口径，拒收不触行情链）。
+- **提交链**：本地四笔未 push（主人拍板先落仓目验）——`git log --oneline -5` 可查：fix(markets) → feat(client) → fix(ui) → 本笔 docs。实施计划 docs/plans/2026-11-25-add-dialog-merge-dialog-width-implementation-plan.md；评审证据 .dsh-research/addmerge-width-plan-review-scratch/（probe-t1t2.log 机理复现 / probe-404.log / baseline-npm-test.log / cdp-shot-zh·en.log / probe-addrow.log）。
+- **验证**：TDD 红→绿逐任务（红前提均有探针/断言实锤）；npm test 511/511（评审基线实跑 507/507 + 新增 4 例；458 系 §12.56 时代陈账，评审抓出后以 507 为基线口径）；round3 18/18、restyle 17/17（搜索框节点身份钉完好）、i18n parity 10/10、dom/ui/settings-colorsem 75/75；npm run build 重建 lib/client.js。实拍链：hot-deploy lib/client.js（cmp IDENTICAL，备份 .dsh-research/stock-kanban-hotdeploy/2026-11-25T13-41-47/）→ cdp-shot 指纹 page==local=d1f619be5278（部署生效判据）→ zh 全轮（列表/sheet/详情/设置/添加，新 ⑤ 添加轮入脚本）→ en 轮 `--lang en-US`（走 <html lang> 镜像通道：lang-gate prev zh-CN→en-US 且底栏钮 title 渲染 "Add symbol"，拍后还原 zh-CN——评审 P2 的 setLocaleOverride 不可达结论就此获得运行时闭环）。目检四图：zh/en 添加页直连区消失、单输入框 + 教学空态；zh/en 设置页 360 三卡完整无裁尾（en 副标 "CN"）。
+- **动作行活体证据**：jsdom 契约（出现/aria/点击参数/409 toast/四态门控）+ 真 DOM 探针 probe-addrow.log——Crypto Tab 下输入 ZZZ-USDT 无匹配态：actionVisible=true、text="ZZZ-USDT"、aria=「按代码添加 ZZZ-USDT」。动作行视觉截图未成（探针两连坑：v1 误点列表视图同名市场 Tab——display:none 元素 .click() 仍生效，教训入档；v2 截图时面板已闭合 rect 0×0）——主人目验时在添加框输入任一搜不到的代码即可见，不再追拍。
+- **console error 口径**：zh/en 两轮各 1 条 = 宿主页 /favicon.ico 404（DSH web 无 favicon 路由，probe-404.log 实锤 URL；host 噪声与插件无关），cdp-shot exit 4 系该噪声，哨兵未放宽；零插件源错误。
+- **用户态还原**：探针误点曾写 ui.lastMarket=crypto，已还原 hk 并核验（列表活动 Tab 港股5、lastMarket 持久值投影一致）；添加框 market 为 createAdd 生命周期内粘性（既有设计非本轮引入），主人页面重载后按持久值回港股。
+- **未验证（不冒充已验证）**：发版链未跑（refresh-pools dry-run / bump / ci-parity / push 均未执行）；动作行视觉截图未成（如上）；移动端 sheet 真机复验待主人下次手机目验。
+- **主人点验回填**：待目验后回填。
