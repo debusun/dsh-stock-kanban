@@ -232,9 +232,11 @@ export function createCapsule({ doc, win, storage, shadow, store, onTogglePanel,
   const markBuy = doc.createElement("span");
   markBuy.className = "skc-capsule-mark skc-mark-buy";
   markBuy.textContent = "B";
+  markBuy.setAttribute("aria-label", t("badge.buy.aria")); // 触屏/读屏可达（评审 P1）
   const markSell = doc.createElement("span");
   markSell.className = "skc-capsule-mark skc-mark-sell";
   markSell.textContent = "S";
+  markSell.setAttribute("aria-label", t("badge.sell.aria"));
   const nameEl = doc.createElement("span");
   nameEl.className = "skc-capsule-name skc-stock-name";
   const priceEl = doc.createElement("span");

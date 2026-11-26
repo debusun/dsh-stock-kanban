@@ -269,6 +269,13 @@ export function createPanel({ doc, win, store, views }) {
     const on = snapshot?.ui?.holdingsOnly === true;
     store.setHoldingsOnly(!on);
   }, "wallet");
+  /** 开态文字 chip（评审 P1 第二通道）：与 icon 互斥渲染，replaceChildren 于结构渲染时同步 */
+  const holdingsChipEl = () => {
+    const chip = doc.createElement("span");
+    chip.className = "skc-holdings-chip";
+    chip.textContent = t("list.holdings-chip");
+    return chip;
+  };
   const addBtn = makeFooterButton("add", t("add.title"), () => store.setShowAdd(true), "plus");
   const settingsBtn = makeFooterButton("settings", t("app.settings"), () => store.setShowSettings(true), "settings");
   // 第 13 轮（2026-11-15）：手动刷新钮退役——与 15 秒自动轮询/可见性恢复/切市场即时拉取冗余（评审 P2-5）
@@ -296,7 +303,7 @@ export function createPanel({ doc, win, store, views }) {
   settingsClose.className = "skc-icon-btn";
   settingsClose.type = "button";
   settingsClose.append(iconEl(doc, "close"));
-  settingsClose.setAttribute("aria-label", t("app.collapse"));
+  settingsClose.setAttribute("aria-label", t("app.close")); // 对话框语境是关闭不是收起（评审 P3）
   settingsClose.addEventListener("click", () => store.setShowSettings(false));
   settingsHead.append(settingsTitle, settingsSpacer, settingsClose);
 
@@ -441,11 +448,11 @@ export function createPanel({ doc, win, store, views }) {
     // 语言实时跟随（骨架静态文案重套 t()；保持 12.9 的实时切换语义）
     title.textContent = t("app.title");
     pickerLabelText.textContent = t("picker.label");
-    for (const [btn, key] of [[addBtn, "add.title"], [settingsBtn, "app.settings"], [headerClose, "app.collapse"]]) {
+    for (const [btn, key] of [[addBtn, "add.title"], [settingsBtn, "app.settings"], [headerClose, "app.collapse"], [holdingsBtn, "list.holdings-only"]]) {
       btn.title = t(key);
       btn.setAttribute("aria-label", t(key));
     }
-    settingsClose.setAttribute("aria-label", t("app.collapse"));
+    settingsClose.setAttribute("aria-label", t("app.close"));
     settingsTitle.textContent = t("app.settings");
     noteDelay.textContent = t("app.note.delay");
 
@@ -489,13 +496,16 @@ export function createPanel({ doc, win, store, views }) {
     }
     pickerSelect.value = symbols.some((s) => s.id === current) ? current : "";
 
-    // 持仓开关（footer 第一位）：与列表筛选同源 ui.holdingsOnly，开态 accent 着色
+    // 持仓开关（footer 第一位）：与列表筛选同源 ui.holdingsOnly；开态换「持仓」文字 chip——
+    // 状态的第二通道（accent 色对色弱/触屏不可判，评审 P1），aria-pressed 同步
     // （privacyMode 为服务端兼容字段：UI 已无入口，遮挡路径仅 API 可达时惰性生效）
     const holdingsOnly = ui.holdingsOnly === true;
     holdingsBtn.title = t("list.holdings-only");
     holdingsBtn.setAttribute("aria-label", t("list.holdings-only"));
     holdingsBtn.setAttribute("aria-pressed", holdingsOnly ? "true" : "false");
     holdingsBtn.classList.toggle("skc-toggle-on", holdingsOnly);
+    holdingsBtn.classList.toggle("skc-toggle-chip", holdingsOnly);
+    holdingsBtn.replaceChildren(holdingsOnly ? holdingsChipEl() : iconEl(doc, "wallet"));
 
     addLayer.hidden = !ui.showAdd;
     settingsLayer.hidden = !ui.showSettings;

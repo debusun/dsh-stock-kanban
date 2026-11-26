@@ -286,6 +286,8 @@ export const FLOAT_STYLE_TEXT = `
 .skc-icon-btn:active{transform:scale(.94)}
 .skc-icon-btn svg{display:block}
 .skc-toggle-on{color:var(--skc-accent)}
+.skc-icon-btn.skc-toggle-chip{width:auto;min-width:26px;padding:0 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--skc-accent) 45%,transparent);background:color-mix(in srgb,var(--skc-accent) 14%,transparent)}
+.skc-holdings-chip{font-size:11px;line-height:16px;font-weight:600}
 .skc-btn:focus-visible,.skc-icon-btn:focus-visible,.skc-tab:focus-visible,.skc-ma-chip:focus-visible,.skc-add-row:focus-visible{outline:2px solid color-mix(in srgb,var(--skc-accent) 55%,transparent);outline-offset:1px}
 .skc-row:focus-visible{outline:2px solid color-mix(in srgb,var(--skc-accent) 55%,transparent);outline-offset:-1px}
 .skc-error{color:var(--skc-danger);font-size:12px;line-height:18px;margin-top:4px;text-wrap:balance}

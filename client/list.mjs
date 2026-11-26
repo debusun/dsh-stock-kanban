@@ -18,6 +18,9 @@ import {
   LONG_PRESS_MS,
 } from "./reorder.mjs";
 
+/** 触价徽章首现解释的已读标记（localStorage 一次性，评审 P1 触屏知识层） */
+const BADGE_HINT_KEY = "dsh-stock-kanban:badge-hint-seen";
+
 function appendText(parent, className, text) {
   const span = document.createElement("span");
   if (className) span.className = className;
@@ -34,10 +37,12 @@ function appendTargetBadges(container, target, market, mode) {
     if (target.buyTriggered) {
       const b = appendText(container, `skc-badge skc-badge-buy${side ? ` ${side}` : ""}`, "B");
       b.title = t("detail.buy-target", { ccy: "" });
+      b.setAttribute("aria-label", t("badge.buy.aria")); // 触屏/读屏可达：title hover-only（评审 P1）
     }
     if (target.sellTriggered) {
       const s = appendText(container, `skc-badge skc-badge-sell${side ? ` ${side}` : ""}`, "S");
       s.title = t("detail.sell-target", { ccy: "" });
+      s.setAttribute("aria-label", t("badge.sell.aria"));
     }
     return;
   }
@@ -46,6 +51,7 @@ function appendTargetBadges(container, target, market, mode) {
   if (kind === "closed" || kind === "stale" || kind === "no-data") {
     const el = appendText(container, "skc-badge skc-badge-stale", t(`badge.${kind}`));
     el.title = t(`badge.${kind}.tip`);
+    el.setAttribute("aria-label", el.title);
   }
 }
 
@@ -413,10 +419,10 @@ export function createList({ store }) {
     }
   };
 
-  const rebuildRows = (shown, ui, quotes, privacy, mode) => {
+  const rebuildRows = (shown, ui, quotes, privacy, mode, hasAny) => {
     rowsEl.replaceChildren();
     if (shown.length === 0) {
-      // 教学式空态：自选空给「添加」图形引导；持仓空纯文案
+      // 教学式空态：自选空给「添加」图形引导；持仓空纯文案；非全空市场的空 Tab 用市场限定变体（评审 P1）
       const empty = document.createElement("div");
       empty.className = "skc-empty";
       if (!ui.holdingsOnly) {
@@ -426,12 +432,25 @@ export function createList({ store }) {
         empty.append(iconWrap);
       }
       const text = document.createElement("span");
-      text.textContent = t(ui.holdingsOnly ? "list.empty.holdings" : "list.empty.watch");
+      text.textContent = t(ui.holdingsOnly ? "list.empty.holdings" : hasAny ? "list.empty.watch.market" : "list.empty.watch");
       empty.append(text);
       rowsEl.append(empty);
       return;
     }
     for (const s of shown) rowsEl.append(buildRow(s, ui, quotes, privacy, mode));
+    // 触价徽章首次出现时的行内解释（title 对触屏不可达的知识层补偿，评审 P1；localStorage 一次性）
+    const hasTriggered = shown.some((s) => quotes[s.id]?.target?.buyTriggered || quotes[s.id]?.target?.sellTriggered);
+    if (hasTriggered) {
+      let seen = false;
+      try { seen = localStorage.getItem(BADGE_HINT_KEY) === "1"; } catch { seen = true; }
+      if (!seen) {
+        const hint = document.createElement("div");
+        hint.className = "skc-hint";
+        hint.textContent = t("list.badge-hint");
+        rowsEl.append(hint);
+        try { localStorage.setItem(BADGE_HINT_KEY, "1"); } catch { /* 存储不可用则不重复打扰即可 */ }
+      }
+    }
   };
 
   const update = (snapshot) => {
@@ -481,7 +500,7 @@ export function createList({ store }) {
     if (ui.view !== "list" && !structural) return; // detail 期间不白做（新鲜度：backToList 即时 pollQuotes 保证最新）
 
     if (structural) {
-      rebuildRows(shown, ui, quotes, privacy, trendMode);
+      rebuildRows(shown, ui, quotes, privacy, trendMode, (business.symbols?.length ?? 0) > 0);
       return;
     }
     // quotes-only tick：行内动态域原位写（零节点增删，行身份/焦点天然保留）

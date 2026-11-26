@@ -128,7 +128,7 @@ export function createAdd({ store }) {
   closeBtn.className = "skc-icon-btn";
   closeBtn.type = "button";
   closeBtn.append(iconEl(document, "close"));
-  closeBtn.setAttribute("aria-label", t("app.collapse"));
+  closeBtn.setAttribute("aria-label", t("app.close")); // 对话框语境是关闭不是收起（评审 P3）
   closeBtn.addEventListener("click", onClose);
   head.append(title, spacer, closeBtn);
 
@@ -250,7 +250,7 @@ export function createAdd({ store }) {
     }
     el.setAttribute("aria-label", t("add.title"));
     title.textContent = t("add.title");
-    closeBtn.setAttribute("aria-label", t("app.collapse"));
+    closeBtn.setAttribute("aria-label", t("app.close"));
     const placeholder = t(`add.search.${market}`);
     if (queryInput.placeholder !== placeholder) queryInput.placeholder = placeholder;
 

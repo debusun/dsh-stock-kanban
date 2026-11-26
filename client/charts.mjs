@@ -8,7 +8,7 @@
 
 import { computeMa, niceBounds } from "./chartmath.mjs";
 import { t } from "./i18n.mjs";
-import { trendDirVar } from "./fmt.mjs";
+import { trendDirVar, fmtPrice } from "./fmt.mjs";
 import { CHART_WINDOWS } from "../src/sessions.mjs";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -19,6 +19,8 @@ const MA_COLORS = { 5: "#94a3b8", 10: "#d9a514", 20: "#a78bfa", 60: "#4ade80" };
 // 轴文字：label-secondary（浅底上 ≥4.5:1；tertiary 在浅色主题仅 ~3.5:1，轴标签过淡）
 const AXIS_TEXT_STYLE = "fill:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))";
 const BASELINE_STYLE = "stroke:var(--dsw-alias-border-l4,rgba(127,127,127,.35))";
+/** 读值锚点 halo（第 17 轮评审 P1）：表面色描边垫底，价格/昨收标签压线可读 */
+const HALO_STYLE = "paint-order:stroke;stroke:var(--skc-surface,#fff);stroke-width:3px;stroke-linejoin:round;font-variant-numeric:tabular-nums";
 
 function svgEl(tag, attrs, textContent) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -149,10 +151,32 @@ export function buildMinuteChart(svgData, opts = {}) {
         y: volYOf(p.v),
         width: 1.4,
         height: volTop + volHeight - volYOf(p.v),
-        style: `fill:color-mix(in srgb, ${trendRef} 40%, transparent)`,
+        style: `fill:color-mix(in srgb, ${trendRef} 60%, transparent)`,
       }));
     }
   });
+  // 读值锚点（第 17 轮评审 P1）：末点价 chip（贴近顶缘时放线下侧）+ 昨收右端标注（与末点贴近时省略防重叠）
+  const lastIdx = points.length - 1;
+  const lastX = xOf(lastIdx);
+  const lastY = yOf(points[lastIdx].p);
+  const chipY = lastY - 6 < pad + 12 ? Math.min(lastY + 14, pad + priceH - 2) : lastY - 6;
+  kids.push(svgEl("text", {
+    x: Math.max(2, lastX - 3),
+    y: Math.max(12, chipY),
+    "text-anchor": "end",
+    "font-size": 11,
+    "font-weight": 600,
+    style: `fill:${trendRef};${HALO_STYLE}`,
+  }, fmtPrice(points[lastIdx].p)));
+  if (baseY != null && Math.abs(baseY - lastY) >= 14) {
+    kids.push(svgEl("text", {
+      x: width - pad - 2,
+      y: Math.max(12, baseY - 4),
+      "text-anchor": "end",
+      "font-size": 11,
+      style: `${AXIS_TEXT_STYLE};${HALO_STYLE}`,
+    }, fmtPrice(prevClose)));
+  }
 
   const svg = svgEl("svg", { class: "skc-chart", width, height, viewBox: `0 0 ${width} ${height}` });
   svg.append(...kids);
@@ -212,7 +236,7 @@ export function buildCandleChart(klineData, opts = {}) {
         y: yV,
         width: bodyW,
         height: volTop + volHeight - yV,
-        style: `fill:color-mix(in srgb, ${color} 35%, transparent)`,
+        style: `fill:color-mix(in srgb, ${color} 55%, transparent)`,
       }));
     }
   });
@@ -226,6 +250,17 @@ export function buildCandleChart(klineData, opts = {}) {
     const text = String(candles[i]?.time ?? "").slice(5);
     kids.push(svgEl("text", { x: k === 0 ? 2 : k === 1 ? width / 2 - 14 : width - 34, y: height - 2, style: AXIS_TEXT_STYLE, "font-size": 11 }, text));
   });
+  // 读值锚点（第 17 轮评审 P1）：末根收盘价 chip（贴近顶缘时放线下侧）
+  const lastC = candles[candles.length - 1];
+  const lastCY = yOf(lastC.close);
+  kids.push(svgEl("text", {
+    x: Math.max(2, xOf(candles.length - 1) - 3),
+    y: Math.max(12, lastCY - 6 < pad + 12 ? Math.min(lastCY + 14, pad + priceH - 2) : lastCY - 6),
+    "text-anchor": "end",
+    "font-size": 11,
+    "font-weight": 600,
+    style: `fill:${trendDirVar(lastC.close >= lastC.open, candleMarket, candleMode)};${HALO_STYLE}`,
+  }, fmtPrice(lastC.close)));
 
   const svg = svgEl("svg", { class: "skc-chart", width, height, viewBox: `0 0 ${width} ${height}` });
   svg.append(...kids);

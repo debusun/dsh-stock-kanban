@@ -66,11 +66,11 @@ test("字形：详情目标价文案为拉丁 B/S，zh/en 双侧（B26）", () =
   setLang("zh");
 });
 
-test("文案：合并开关的 quota.merge.on/off 使用「合并胶囊」，zh/en 双侧一致（B37）", () => {
+test("文案：合并开关的 quota.merge.on/off 用「额度 + 合并胶囊」，zh 不夹英文（clarify 第 18 轮）+ en 双侧一致（B37 沿革）", () => {
   try {
     setLang("zh");
-    assert.equal(t("quota.merge.on"), "quota 已并入合并胶囊（点击拆分）", "zh 合并开");
-    assert.equal(t("quota.merge.off"), "quota 独立显示（点击并入合并胶囊）", "zh 合并关");
+    assert.equal(t("quota.merge.on"), "额度已并入合并胶囊（点击拆分）", "zh 合并开");
+    assert.equal(t("quota.merge.off"), "额度独立显示（点击并入合并胶囊）", "zh 合并关");
     setLang("en");
     assert.equal(t("quota.merge.on"), "quota merged into the capsule (click to split)", "en 合并开");
     assert.ok(!t("quota.merge.off").includes("capsule group"), "en 合并关不再使用 capsule group");
