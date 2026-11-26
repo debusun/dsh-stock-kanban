@@ -155,20 +155,9 @@ export function buildMinuteChart(svgData, opts = {}) {
       }));
     }
   });
-  // 读值锚点（第 17 轮评审 P1）：末点价 chip（贴近顶缘时放线下侧）+ 昨收右端标注（与末点贴近时省略防重叠）
-  const lastIdx = points.length - 1;
-  const lastX = xOf(lastIdx);
-  const lastY = yOf(points[lastIdx].p);
-  const chipY = lastY - 6 < pad + 12 ? Math.min(lastY + 14, pad + priceH - 2) : lastY - 6;
-  kids.push(svgEl("text", {
-    x: Math.max(2, lastX - 3),
-    y: Math.max(12, chipY),
-    "text-anchor": "end",
-    "font-size": 11,
-    "font-weight": 600,
-    style: `fill:${trendRef};${HALO_STYLE}`,
-  }, fmtPrice(points[lastIdx].p)));
-  if (baseY != null && Math.abs(baseY - lastY) >= 14) {
+  // 读值锚点（第 18 轮评审 P1）：昨收虚线右端标注——末根收盘价 chip 经主人目验拍板移除
+  //（小图压趋势，2026-11-26），仅保留不与趋势争夺注意力的昨收数值。
+  if (baseY != null) {
     kids.push(svgEl("text", {
       x: width - pad - 2,
       y: Math.max(12, baseY - 4),
@@ -250,17 +239,7 @@ export function buildCandleChart(klineData, opts = {}) {
     const text = String(candles[i]?.time ?? "").slice(5);
     kids.push(svgEl("text", { x: k === 0 ? 2 : k === 1 ? width / 2 - 14 : width - 34, y: height - 2, style: AXIS_TEXT_STYLE, "font-size": 11 }, text));
   });
-  // 读值锚点（第 17 轮评审 P1）：末根收盘价 chip（贴近顶缘时放线下侧）
-  const lastC = candles[candles.length - 1];
-  const lastCY = yOf(lastC.close);
-  kids.push(svgEl("text", {
-    x: Math.max(2, xOf(candles.length - 1) - 3),
-    y: Math.max(12, lastCY - 6 < pad + 12 ? Math.min(lastCY + 14, pad + priceH - 2) : lastCY - 6),
-    "text-anchor": "end",
-    "font-size": 11,
-    "font-weight": 600,
-    style: `fill:${trendDirVar(lastC.close >= lastC.open, candleMarket, candleMode)};${HALO_STYLE}`,
-  }, fmtPrice(lastC.close)));
+  // K线末根收盘价 chip 经主人目验拍板移除（小图压趋势，2026-11-26）；量柱提档保留。
 
   const svg = svgEl("svg", { class: "skc-chart", width, height, viewBox: `0 0 ${width} ${height}` });
   svg.append(...kids);

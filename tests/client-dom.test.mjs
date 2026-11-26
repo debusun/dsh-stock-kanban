@@ -605,13 +605,11 @@ test("charts · 涨跌着色走 style 属性 var 引用（ADR-0009 T5：默认 r
     assert.match(priceLine.getAttribute("style") ?? "", /stroke:var\(--skc-up\)/, "分时主线 stroke 走 style var(--skc-up)");
     const vol = minute.querySelector("rect");
     assert.match(vol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*60%,\s*transparent\)/, "分时量柱 fill 走 color-mix 60%（评审 P1 提档）");
-    // 读值锚点（评审 P1）：末点价 chip + 昨收右端标注
-    const chip = [...minute.querySelectorAll("text")].find((x) => x.textContent === "10.40");
-    assert.ok(chip, "分时末点价 chip 在位");
-    assert.match(chip.getAttribute("style") ?? "", /paint-order:stroke/, "chip 表面色 halo 垫底压线可读");
-    assert.ok([...minute.querySelectorAll("text")].some((x) => x.textContent === "10.10"), "昨收右端标注（远离末点时在位）");
+    // 读值锚点（评审 P1 → 主人目验修正）：昨收右端标注保留；末根收盘价 chip 移除（小图压趋势观察）
+    assert.ok([...minute.querySelectorAll("text")].some((x) => x.textContent === "10.10"), "昨收右端标注在位");
+    assert.ok(![...minute.querySelectorAll("text")].some((x) => x.textContent === "10.40"), "末根收盘价 chip 已移除（2026-11-26 主人拍板）");
     const near = buildMinuteChart({ points: MINUTE_POINTS, prevClose: 10.4 }, { market: "cn", mode: "red-up" });
-    assert.equal([...near.querySelectorAll("text")].filter((x) => x.textContent === "10.40").length, 1, "昨收与末点价重合时省略昨收标注（防重叠）");
+    assert.ok([...near.querySelectorAll("text")].some((x) => x.textContent === "10.40"), "昨收标注恒在（不再与 chip 联动抑制）");
 
     // CANDLES 每根 close > open → 全阳线
     const candle = buildCandleChart(CANDLES, { market: "cn", mode: "red-up" });
@@ -622,7 +620,7 @@ test("charts · 涨跌着色走 style 属性 var 引用（ADR-0009 T5：默认 r
     assert.match(body.getAttribute("style") ?? "", /stroke:var\(--skc-up\)/, "阳线描边 var");
     const candleVol = [...candle.querySelectorAll("rect")].at(-1);
     assert.match(candleVol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*55%,\s*transparent\)/, "K线量柱 color-mix 55%（评审 P1 提档）");
-    assert.ok([...candle.querySelectorAll("text")].some((x) => x.getAttribute("font-weight") === "600"), "K线末根收盘价 chip 在位（评审 P1）");
+    assert.ok(![...candle.querySelectorAll("text")].some((x) => x.getAttribute("font-weight") === "600"), "K线收盘价 chip 已移除（2026-11-26 主人拍板）");
 
     // native 档直出物理 var（SVG 无类名分支，评审 P2 语义）
     const nativeCn = buildCandleChart(CANDLES, { market: "cn", mode: "native" });

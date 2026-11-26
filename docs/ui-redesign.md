@@ -611,3 +611,5 @@ P3（产品，需主人决定）
 3. **P3 zh/en 文案等价簇**：en `add.guide.*` 补名称示例（对齐 zh 双例结构；crypto 教 BTC-USDT 对格式）；en "Time"→"Intraday"；en 句首大写统一（No quote / Cost unset / Add symbols first）；`app.meta` en 补 across browsers（与 zh 机制声明对齐）；quota.merge zh 去英文夹字（「额度」，沿 §8.1「合并显示额度」口径，B37 测试钉同步）；对话框 X 可读名「收起」→`app.close`「关闭」（面板 header 收起语义不变）。
 
 **验证**：verification §12.71（514/514；实拍因机器冻结事故部分完成，视觉目验转主人刷新直看）。
+
+**目验修正（2026-11-26 当日）**：主人刷新直看后拍板——分时/K线**末根收盘价 chip 移除**（小图压趋势观察，评审建议与真实观感冲突，目验裁决优先）；昨收右端标注与量柱提档保留。负向钉入位防回归（charts 文本无 10.40 形态/K线无 600 字重文本）。
