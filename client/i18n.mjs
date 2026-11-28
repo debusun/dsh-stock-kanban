@@ -66,7 +66,6 @@ const zh = {  "market.cn": "A 股",
   "list.empty.watch": "暂无自选，点「＋」添加",
   "list.empty.watch.market": "该市场暂无自选，点「＋」添加",
   "list.empty.holdings": "该市场暂无持仓",
-  "list.badge-hint": "B/S 是触价标记：现价到达你的买入/卖出目标价时出现，阈值在标的详情里设置。",
   "list.holdings-chip": "持仓",
   "list.quote-failed": "获取失败",
 
@@ -259,7 +258,6 @@ const en = {
   "list.empty.watch": "No symbols yet — tap ＋",
   "list.empty.watch.market": "No symbols in this market yet — tap ＋",
   "list.empty.holdings": "No holdings in this market",
-  "list.badge-hint": "B/S are target markers: they appear when the price reaches your buy/sell targets. Set thresholds in a symbol's detail view.",
   "list.holdings-chip": "Hold",
   "list.quote-failed": "Failed",
 

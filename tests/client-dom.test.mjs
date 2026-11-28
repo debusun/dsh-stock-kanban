@@ -462,21 +462,6 @@ test("list · 空市场 Tab 用市场限定空态，全空用通用空态（评�
   }
 });
 
-test("list · 触价徽章首现行内解释，localStorage 一次性（评审 P1）", () => {
-  const { h, list, restoreGlobals } = setupList();
-  try {
-    const snap = LIST_SNAPSHOT(); // s1 buyTriggered: true
-    list.update(snap);
-    assert.equal(list.el.querySelector(".skc-hint")?.textContent, t("list.badge-hint"), "首现行内解释");
-    list.update({ ...snap, changed: { quotes: new Set(), business: true, ui: [] } });
-    assert.equal(list.el.querySelector(".skc-hint"), null, "二次结构渲染不再出现（localStorage 一次性）");
-  } finally {
-    list.dispose();
-    restoreGlobals();
-    h.cleanup();
-  }
-});
-
 test("list · 展示序 = sort 升序（服务端乱序下发也重排）+ 把手/aria-keyshortcuts + Alt+↑ 走 reorderSymbols", () => {
   const h = createDomHarness();
   const prevGlobals = { document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage };

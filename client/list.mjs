@@ -18,9 +18,6 @@ import {
   LONG_PRESS_MS,
 } from "./reorder.mjs";
 
-/** 触价徽章首现解释的已读标记（localStorage 一次性，评审 P1 触屏知识层） */
-const BADGE_HINT_KEY = "dsh-stock-kanban:badge-hint-seen";
-
 function appendText(parent, className, text) {
   const span = document.createElement("span");
   if (className) span.className = className;
@@ -438,19 +435,8 @@ export function createList({ store }) {
       return;
     }
     for (const s of shown) rowsEl.append(buildRow(s, ui, quotes, privacy, mode));
-    // 触价徽章首次出现时的行内解释（title 对触屏不可达的知识层补偿，评审 P1；localStorage 一次性）
-    const hasTriggered = shown.some((s) => quotes[s.id]?.target?.buyTriggered || quotes[s.id]?.target?.sellTriggered);
-    if (hasTriggered) {
-      let seen = false;
-      try { seen = localStorage.getItem(BADGE_HINT_KEY) === "1"; } catch { seen = true; }
-      if (!seen) {
-        const hint = document.createElement("div");
-        hint.className = "skc-hint";
-        hint.textContent = t("list.badge-hint");
-        rowsEl.append(hint);
-        try { localStorage.setItem(BADGE_HINT_KEY, "1"); } catch { /* 存储不可用则不重复打扰即可 */ }
-      }
-    }
+    // 触价徽章知识通道：详情表单常驻提示（配置点）+ hover title + aria 可读名。
+    // 行内解释行经主人目验拍板移除（2026-11-28：破坏列表密度节奏，触发时机打断价值时刻，§8.22/§12.71）。
   };
 
   const update = (snapshot) => {
