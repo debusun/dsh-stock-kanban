@@ -125,14 +125,22 @@ export const FLOAT_STYLE_TEXT = `
 /* 涨跌家数 chip（ADR-0010 v1.2）：不透明地板解耦透底毛玻璃，深浅主题对比可预测；不居中，随标题左侧排布 */
 .skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface)}
 .skc-breadth-sep{opacity:.55}
-/* 设置行：标题/提示居左、勾选框钉右对齐标题线（ADR-0010 v1.4——v1.3 实录：混用 skc-setting-notes 列布局类被后位规则覆盖，勾选框掉行） */
-.skc-breadth-row{display:flex;align-items:flex-start;gap:10px}
-.skc-breadth-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.skc-breadth-check{flex:none;width:18px;height:18px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
-.skc-breadth-check:hover{border-color:var(--skc-accent)}
-.skc-breadth-check[aria-checked="true"]{background:var(--skc-accent);border-color:var(--skc-accent)}
-.skc-breadth-check[aria-checked="true"]::after{content:"";width:9px;height:5px;border-left:2px solid var(--skc-surface);border-bottom:2px solid var(--skc-surface);transform:rotate(-45deg) translateY(-1px)}
-.skc-breadth-check:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px}
+/* 设置三段分区（critique 方案 A+C，v1.5）：组标题复用 colorsem-title；整行开关行；备份折叠一行 */
+.skc-breadth-sec,.skc-backup-sec{display:flex;flex-direction:column;gap:5px}
+.skc-breadth-switch{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--skc-hairline);background:var(--skc-surface);cursor:pointer;text-align:left}
+.skc-breadth-switch:hover{border-color:var(--skc-hairline-strong)}
+.skc-breadth-switch[aria-checked="true"]{border-color:color-mix(in srgb,var(--skc-accent) 62%,transparent);background:color-mix(in srgb,var(--skc-accent) 9%,var(--skc-surface))}
+.skc-breadth-switch:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px}
+.skc-breadth-switch-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.skc-breadth-switch-title{font-size:12.5px;line-height:17px;color:var(--skc-text)}
+.skc-breadth-check{flex:none;width:20px;height:20px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);display:inline-flex;align-items:center;justify-content:center}
+.skc-breadth-switch[aria-checked="true"] .skc-breadth-check{background:var(--skc-accent);border-color:var(--skc-accent)}
+.skc-breadth-switch[aria-checked="true"] .skc-breadth-check::after{content:"";width:9px;height:5px;border-left:2px solid var(--skc-surface);border-bottom:2px solid var(--skc-surface);transform:rotate(-45deg) translateY(-1px)}
+.skc-backup-row{display:flex;align-items:center;gap:12px}
+.skc-backup-textbtn{background:none;border:none;padding:0;color:var(--skc-text);font-size:12px;line-height:18px;cursor:pointer}
+.skc-backup-textbtn:hover{color:var(--skc-accent)}
+.skc-backup-textbtn:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px;border-radius:3px}
+.skc-warn-dot{flex:none;width:7px;height:7px;border-radius:999px;background:var(--skc-warn);margin-left:auto}
 .skc-spacer{flex:1}
 .skc-body{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
 .skc-layer{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
@@ -352,7 +360,7 @@ export const FLOAT_STYLE_TEXT = `
 .skc-confirm{border:1px solid color-mix(in srgb,var(--skc-danger) 36%,transparent);background:color-mix(in srgb,var(--skc-danger) 7%,transparent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:18px}
 .skc-confirm--page{margin:10px 0 0} /* §12.58：详情页整幅条（删除）与头排零间距贴合，删除钮边框压条顶——上留 10px 呼吸；下邻报价行自带 margin-top:10px，节奏 10/10 对称 */
 .skc-confirm .skc-hint{font-size:12px;line-height:18px}
-.skc-warn-text{color:var(--skc-warn);font-size:12px;line-height:18px}
+.skc-warn-text{color:color-mix(in srgb,var(--skc-warn) 70%,var(--skc-text));font-size:12px;line-height:18px;font-weight:600} /* 混入正文色 30%：浅色主题下 #E19339/#FFF ≈2.5:1 不达 AA（critique #1），向最大对比锚（正文色）拉近，两主题同向增益 */
 
 /* 对话框（添加/设置）：流内布局——打开时面板只显示对话框（见 .skc-panel--dialog），高度随内容。
    不透明地板（12.8/12.21 教训）：覆盖层盖在自家列表文字上，qw 玻璃配方（86% 单层）会让下层

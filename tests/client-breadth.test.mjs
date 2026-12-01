@@ -131,8 +131,9 @@ test("设置：开关存在且切换写入 breadthEnabled", () => {
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     const btn = panel.el.querySelector('[data-action="breadth-toggle"]');
     assert.ok(btn, "开关按钮存在");
-    assert.equal(btn.getAttribute("role"), "checkbox");            // 勾选框语义（v1.3）
-    assert.ok(btn.className.includes("skc-breadth-check"));
+    assert.equal(btn.getAttribute("role"), "checkbox");            // 勾选框语义（整行开关）
+    assert.ok(btn.className.includes("skc-breadth-switch"));
+    assert.ok(btn.querySelector(".skc-breadth-check"), "行内勾选视觉存在");
     assert.equal(btn.getAttribute("aria-checked"), "true");        // 默认开
     assert.equal(btn.getAttribute("aria-label"), "显示「沪深」涨跌家数");
     btn.click();
@@ -159,8 +160,9 @@ test("设置：开关文案语言实时跟随（v1.2 漏套实录回归）", () 
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     setLang("en");                                                 // 宿主语言中途切英
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
-    const row = panel.el.querySelector('[data-action="breadth-toggle"]').closest(".skc-breadth-row");
-    assert.equal(row.querySelector(".skc-colorsem-title").textContent, "Show SH/SZ breadth");
+    const sec = panel.el.querySelector('[data-action="breadth-toggle"]').closest(".skc-breadth-sec");
+    assert.equal(sec.querySelector(".skc-colorsem-title").textContent, "Breadth");   // 组标题（方案 A）
+    assert.equal(sec.querySelector(".skc-breadth-switch-title").textContent, "Show SH/SZ breadth");
     assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show SH/SZ breadth");
   } finally { h.cleanup(); }
 });

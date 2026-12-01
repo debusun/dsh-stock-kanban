@@ -412,13 +412,14 @@ test("panel · 骨架静态文案语言实时跟随（12.9 语义在骨架化后
       const texts = {
         title: panel.el.querySelector(".skc-title").textContent,
         settingsTitle: panel.el.querySelector(".skc-dialog--settings .skc-dialog-head .skc-section-title").textContent,
-        delay: panel.el.querySelector(".skc-setting-footnote").textContent,
+        delay: panel.el.querySelector(".skc-setting-notes .skc-setting-footnote").textContent,
       };
       assert.equal(texts.title, t("app.title"), `title 跟随 ${lang}`);
       assert.equal(texts.settingsTitle, t("app.settings"), `设置标题跟随 ${lang}`);
       assert.ok(texts.delay.includes(t("app.note.delay")), `脚注文案跟随 ${lang}`);
-      assert.ok(texts.delay.includes("dsh-stock-kanban v"), "版本号同行（一行制脚注）");
-      assert.equal(panel.el.querySelectorAll(".skc-setting-footnote").length, 1, "页尾脚注一行制");
+      assert.ok(!texts.delay.includes("dsh-stock-kanban v"), "版本号已上移标题右侧（方案 C，脚注只留延迟句）");
+      assert.ok(panel.el.querySelector(".skc-dialog-head .skc-setting-version"), "版本号在对话框标题右侧");
+      assert.equal(panel.el.querySelectorAll(".skc-setting-notes .skc-setting-footnote").length, 1, "页尾脚注一行制");
       assert.ok(panel.el.querySelector(".skc-setting-footnote--weak"), "脚注弱化样式在位");
     }
     setLang(prevLang);
