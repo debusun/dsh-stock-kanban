@@ -82,6 +82,7 @@
 | 12.69 | v0.3.13 发版（§12.68 设置组行内次序统一 攒批收口；2 笔提交 f3acc12→fd5bb2b） |
 | 12.70 | 添加对话框单输入框归并 + 对话框表面 360px（2026-11-25，未发版，独立评审 3 轮 P1–P8 闭环） |
 | 12.71 | 第 18 轮：impeccable critique 三簇修——触屏知识层/图表锚点/文案等价（2026-11-26，未发版；实拍事故入档） |
+| 12.72 | v0.3.15 发版（issue #1 两代兼容适配 + 第 17/18 轮 UI + breadth 随版；提前于 0.2.3 rc） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1170,6 +1171,14 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **主人点验回填**：待目验后回填。
 - **目验修正（2026-11-26 当日）**：主人刷新直看后拍板移除分时/K线末根收盘价 chip（小图压趋势观察；评审 P1 建议与真实观感冲突，目验裁决优先），昨收右端标注（去 chip 联动抑制，恒在）与量柱提档保留；负向钉入位。复验：npm test 514/514 → build → hot-deploy OK（刷新即生效）。上条「详情 chip 待直看」就此关闭。
 - **目验修正二（2026-11-28）**：主人拍板移除 B/S 触发行内解释行（`list.badge-hint` 两字典键 + localStorage 一次性机制 + 对应测试一并退役）——行内说明破坏列表密度节奏，且徽章触发逻辑前提是用户已在详情表单设置过目标价（常驻提示已读），知识缺口被配置流程覆盖。B/S 知识通道保留：详情表单提示 + hover title + aria 可读名。复验：npm test 513/513 → build → hot-deploy OK。
+
+## 12.72 v0.3.15 发版（issue #1 两代兼容适配提前落地 + 第 17/18 轮 UI + breadth 随版）
+
+- **内容**：主人拍板提前发版（不等 0.2.3 rc）——信任守卫两代兼容（fa28443，issue #1：0.2.2 委派路径行为不变 / 0.2.3 缺席 requestRejection 回落同源校验，纯 Host 回环判定交框架层）、第 17/18 轮 UI 全量（25a9252..3d141a0 + 6fca0db）、并行会话 breadth 沪深涨跌家数（ADR-0010）等随版。基线 b964afd → 25a2f94 共 28 笔。
+- **发版链执行与偏差**：refresh-pools dry-run——szse.cn fetch failed（§12.66/67/69 同款站点侧限制），0.3.10 刚刷、无变更预期，跳过 `--apply` 如实记录；bump（package.json + lock 根两处）→ build（版本戳探针 `grep -cF 0.3.15 lib/client.js` =1）→ 全量 539/539（含并行会话 breadth 等新测试）→ `scripts/ci-parity.sh` OK @ 25a2f94 → 轻量 tag → push（pre-push 全绿：全量 + 产物新鲜度）→ release-monitor 两阶段 RELEASE_LIVE=yes。机读事实按纪律不手抄，可查：`gh run list --workflow=publish.yml --limit 3`、`npm view dsh-stock-kanban version dist-tags`、monitor 日志 /tmp/rel-0-3-15.log。
+- **本机在役副本**：hot-deploy lib/client.js + src/access.mjs（cmp IDENTICAL，备份 .dsh-research/stock-kanban-hotdeploy/2026-12-01T12-24-23/）——access.mjs 为服务端文件，**宿主重启前 ESM 旧守卫在役**；0.2.2-rc.5 上新旧守卫行为一致（委派路径未动），不重启无风险。
+- **未验证（不冒充已验证）**：真机 DSH 0.2.3（alpha/rc/final）未实测——委派分支=0.2.2 现行为已覆盖，回落分支单测三面覆盖（放行/同源放行/跨站拒），issue 报告者环境确认待回填；0.2.3 final 落地后需做 registry `verified`/兼容句核对（know-how 008，DSH 升级动作）。
+- **主人点验回填**：待目验后回填。
 
 ## 12.72 涨跌家数 header meta（ADR-0010，实施计划 2026-12-01-breadth-header-meta，2026-12-01，未发版）
 
