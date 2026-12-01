@@ -468,15 +468,8 @@ export function createPanel({ doc, win, store, views }) {
   /* 设置体：备份行组 + 页尾脚注（第四轮 2026-11-10：合并显示额度开关已隐藏，默认合并，不再提供设置项） */
   const settingsBody = doc.createElement("div");
   settingsBody.className = "skc-settings-body";
-  /* 页尾脚注：行情延迟一句（版本号上移对话框标题右侧——critique 方案 C） */
-  const notes = doc.createElement("div");
-  notes.className = "skc-setting-notes";
-  const noteLine = doc.createElement("div");
-  noteLine.className = "skc-setting-footnote skc-setting-footnote--weak";
-  const noteDelay = doc.createElement("span"); // render 每次 t() 重套文案（语言实时跟随）
-  noteLine.append(noteDelay);
-  notes.append(noteLine);
-  settingsBody.append(colorsemWrap, breadthWrap, backupWrap, notes);
+  // 免费源延迟脚注已退役（主人拍板 2026-12-01：设置面板紧凑收敛）；版本号在对话框标题右侧
+  settingsBody.append(colorsemWrap, breadthWrap, backupWrap);
   settingsLayer.append(settingsHead, settingsBody);
 
   const toast = doc.createElement("div");
@@ -519,7 +512,6 @@ export function createPanel({ doc, win, store, views }) {
     }
     settingsClose.setAttribute("aria-label", t("app.close"));
     settingsTitle.textContent = t("app.settings");
-    noteDelay.textContent = t("app.note.delay");
 
     el.hidden = !open;
     // 面板表面（第五轮 2026-11-10）：一级列表 360px；二级（详情 / 添加 / 设置）由 CSS 按 data-surface 展开到 420px

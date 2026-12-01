@@ -458,7 +458,7 @@ test("icons · settings 为齿轮（6 齿外轮廓 path + 中心孔 circle；第
   }
 });
 
-test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：额度在线也无开关，设置仅余备份与说明", () => {
+test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：额度在线也无开关，设置仅余三段分区与备份", () => {
   const g = withGlobals(async () => okJson({}));
   let panel = null;
   try {
@@ -489,7 +489,8 @@ test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：�
     const settings = panel.el.querySelector(".skc-dialog--settings");
     assert.ok(settings, "设置对话框在位");
     assert.ok(settings.querySelector(".skc-backup"), "备份区在位");
-    assert.ok(settings.querySelector(".skc-setting-notes"), "页尾说明在位");
+    assert.equal(settings.querySelector(".skc-setting-notes"), null, "免费源脚注已退役（主人拍板 2026-12-01）");
+    assert.ok(settings.querySelector(".skc-setting-version"), "版本号在标题右侧");
     assert.equal(settings.querySelectorAll(".skc-setting-row").length, 0, "行式开关行已退役");
   } finally {
     panel?.dispose();
