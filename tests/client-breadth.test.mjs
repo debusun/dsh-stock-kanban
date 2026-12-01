@@ -61,7 +61,13 @@ test("header：breadth 可用渲染涨跌行，占比按档位着色", () => {
   try {
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, ui: { lastMarket: "cn" }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } });
     const text = meta().textContent;
-    assert.ok(text.includes("涨 10") && text.includes("跌 20") && text.includes("平 3") && text.includes("上涨占比 30%"));
+    assert.ok(text.includes("涨 10") && text.includes("跌 20") && text.includes("平 3") && text.includes("30%"));
+    assert.ok(text.includes("沪深"));                                            // 口径前缀（P2）
+    assert.ok(meta().classList.contains("skc-breadth-chip"));                    // 底衬 chip（P1）
+    assert.ok(meta().title.includes("上涨占比 30%"));                             // 全称走 chip title（P4/P3）
+    assert.ok(!text.includes("上涨占比"));                                        // label 退役
+    const seps = [...meta().querySelectorAll(".skc-breadth-sep")];
+    assert.ok(seps.length >= 4 && seps.every((s) => !s.className.includes("skc-csp-")));   // 分隔点恒中性（P5）
     const spans = [...meta().querySelectorAll("span")];
     assert.ok(spans.some((s) => s.className.includes("skc-csp-red") && s.textContent.startsWith("涨")));
     assert.ok(spans.some((s) => s.className.includes("skc-csp-green") && s.textContent.startsWith("跌")));
@@ -109,7 +115,7 @@ test("emit→render 链路：breadth 变化经 deriveChanged emit 并触发 head
     store.openPanel();
     await new Promise((r) => setTimeout(r, 20));
     const text = meta().textContent;
-    assert.ok(text.includes("涨 5") && text.includes("上涨占比 28%"));   // 双闸门（deriveChanged + structural）闭环
+    assert.ok(text.includes("涨 5") && text.includes("28%"));   // 双闸门（deriveChanged + structural）闭环
     unsub();
     store.dispose();                               // 清轮询定时器（防挂起）
     restore();

@@ -487,8 +487,10 @@ export function createPanel({ doc, win, store, views }) {
     el.dataset.surface = ui.showAdd || ui.showSettings ? "dialog" : ui.view === "detail" ? "detail" : "list";
     el.classList.toggle("skc-panel--slide", open); // S9：打开时带滑入类（动画位于减少动态效果守卫内），关闭时移除
     el.classList.toggle("skc-quote-error", Boolean(quoteMeta?.error)); // 行情异常：头部品牌点转警示红
-    // 涨跌家数（ADR-0010）：行情错误态优先；breadth 可用且开关开 → 涨跌行替换计数文案；否则回退原计数文案
+    // 涨跌家数（ADR-0010 v1.2）：行情错误态优先；breadth 可用且开关开且 cn Tab → 底衬 chip；否则回退原计数文案
     headerMeta.replaceChildren();
+    headerMeta.classList.remove("skc-breadth-chip");
+    headerMeta.title = "";
     if (quoteMeta?.error) {
       headerMeta.textContent = t("app.meta.error");
     } else if (snapshot?.breadth && business?.settings?.breadthEnabled !== false && ui.lastMarket === "cn") {
@@ -497,24 +499,38 @@ export function createPanel({ doc, win, store, views }) {
       const upCls = mode === "green-up" ? "skc-csp-green" : "skc-csp-red";   // native 按红涨（A股语境）
       const downCls = mode === "green-up" ? "skc-csp-red" : "skc-csp-green";
       const ratioCls = b.upRatio > 50 ? upCls : b.upRatio < 50 ? downCls : "";
-      const seg = (cls, key, n) => {
+      const val = (cls, key, n) => {
         const sp = doc.createElement("span");
         if (cls) sp.className = cls;
-        sp.append(doc.createTextNode(t(key) + " " + n + " · "));
+        sp.append(doc.createTextNode(t(key) + " " + n));
         return sp;
       };
+      const sep = () => {
+        const sp = doc.createElement("span");
+        sp.className = "skc-breadth-sep";
+        sp.append(doc.createTextNode(" · "));   // 分隔点恒中性（P5）：不随段着色
+        return sp;
+      };
+      headerMeta.classList.add("skc-breadth-chip");
       headerMeta.append(
-        seg(upCls, "breadth.up", b.up),
-        seg(downCls, "breadth.down", b.down),
-        seg("", "breadth.flat", b.flat),
-        (() => { const sp = doc.createElement("span"); if (ratioCls) sp.className = ratioCls; sp.textContent = t("breadth.ratio") + " " + b.upRatio + "%"; return sp; })(),
+        (() => { const sp = doc.createElement("span"); sp.textContent = t("breadth.scope"); return sp; })(),   // 口径前缀（P2）
+        sep(),
+        val(upCls, "breadth.up", b.up),
+        sep(),
+        val(downCls, "breadth.down", b.down),
+        sep(),
+        val("", "breadth.flat", b.flat),
+        sep(),
+        (() => { const sp = doc.createElement("span"); if (ratioCls) sp.className = ratioCls; sp.textContent = b.upRatio + "%"; return sp; })(),   // 裸占比（P4/P3：label 退役，含义走 chip title）
       );
-      if (b.date && b.date !== cnToday()) {   // 跨交易日数据：行尾弱化日期线索（健康时沉默、异常时出声）
+      const stale = b.date && b.date !== cnToday();
+      if (stale) {
         const cue = doc.createElement("span");
-        cue.textContent = ` · ${b.date.slice(5)}`;
-        cue.title = t("breadth.stale-date", { d: b.date });
-        headerMeta.append(cue);
+        cue.textContent = b.date.slice(5);
+        headerMeta.append(sep(), cue);
       }
+      // 整行 title 兜底（截断/触屏可达性）：全称 + 口径 +（跨交易日）收盘日期
+      headerMeta.title = t("breadth.full", { n: b.total, r: b.upRatio }) + (stale ? " · " + t("breadth.stale-date", { d: b.date }) : "");
     } else {
       headerMeta.textContent = t("app.meta", { n: business.symbols.length });
     }
