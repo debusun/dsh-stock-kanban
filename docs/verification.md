@@ -1170,3 +1170,11 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **主人点验回填**：待目验后回填。
 - **目验修正（2026-11-26 当日）**：主人刷新直看后拍板移除分时/K线末根收盘价 chip（小图压趋势观察；评审 P1 建议与真实观感冲突，目验裁决优先），昨收右端标注（去 chip 联动抑制，恒在）与量柱提档保留；负向钉入位。复验：npm test 514/514 → build → hot-deploy OK（刷新即生效）。上条「详情 chip 待直看」就此关闭。
 - **目验修正二（2026-11-28）**：主人拍板移除 B/S 触发行内解释行（`list.badge-hint` 两字典键 + localStorage 一次性机制 + 对应测试一并退役）——行内说明破坏列表密度节奏，且徽章触发逻辑前提是用户已在详情表单设置过目标价（常驻提示已读），知识缺口被配置流程覆盖。B/S 知识通道保留：详情表单提示 + hover title + aria 可读名。复验：npm test 513/513 → build → hot-deploy OK。
+
+## 12.72 涨跌家数 header meta（ADR-0010，实施计划 2026-12-01-breadth-header-meta，2026-12-01，未发版）
+
+- **内容**：panel header meta 行替换「N 个自选 · 跨浏览器共享」为沪深涨跌家数「涨 N · 跌 N · 平 N · 上涨占比 N%」——涨/跌/占比按当前涨跌语义档位着色（50% 整中性灰，native 按红涨）；不可用（从未成功/开关关）回退原计数文案，行情错误态优先（app.meta.error）。数据链：东财 push2（f104/f105/f106 一次请求）快路径 → 新浪 sh_a+sz_a 分页降级（每页 100，节点内串行 150ms）；60s 惰性 TTL（cn 开市门）、闭市冻结、独立退避 30s×2 封顶 300s；任一分页失败整体作废。设置键 breadthEnabled（默认开、缺省即开）贯通五处归一化 + settings 白名单 + statePayload；设置对话框开关（patchBreadth 刷新）。客户端 deriveChanged/structural 双闸门加 breadth 切片（纯 breadth 变化也 emit/render）。
+- **评审**：独立评审代理三轮 16 项（P1–P16：4 阻断/4 重要/6 建议+2）全闭环——初版实测复现 5 处测试块缺陷（时钟不在开市窗、deps 漏赋值、白名单断链、渲染双闸门、夹具不存在）与 2 处实现草图缺陷（error 语义、作用域）；台账 .dsh-research/breadth-plan-review/ledger.md，证据 log 同目录（final-task12-tests.log 为终版实测 5/5）。
+- **验证**：TDD 红→绿逐任务；npm test **528/528**（评审基线 513 + 净增 15：breadth 5 + routes 2 + model 1 + slices 2 + client-breadth 5）；npm run build 重建 lib/client.js（155.3 KB）。发版链未跑（主人令执行完停下待评审——refresh-pools dry-run/bump/ci-parity/push/tag 均未执行）。
+- **未验证（不冒充已验证）**：真实上游链路未在生产环境实测（push2 本机 502 系 2026-12-01 探针口径，新浪降级链仅单测桩验证）；视觉截图未拍（cdp-shot 未跑——本轮改动为 header 一行 + 设置开关，建议随下轮目验一并拍）；发版未执行。
+- **主人点验回填**：待目验后回填。
