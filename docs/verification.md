@@ -1178,3 +1178,4 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **验证**：TDD 红→绿逐任务；npm test **528/528**（评审基线 513 + 净增 15：breadth 5 + routes 2 + model 1 + slices 2 + client-breadth 5）；npm run build 重建 lib/client.js（155.3 KB）。发版链未跑（主人令执行完停下待评审——refresh-pools dry-run/bump/ci-parity/push/tag 均未执行）。
 - **未验证（不冒充已验证）**：真实上游链路未在生产环境实测（push2 本机 502 系 2026-12-01 探针口径，新浪降级链仅单测桩验证）；视觉截图未拍（cdp-shot 未跑——本轮改动为 header 一行 + 设置开关，建议随下轮目验一并拍）；发版未执行。
 - **主人点验回填**：待目验后回填。
+- **本地热部署（2026-12-01 15:5x，供主人目测）**：`node scripts/hot-deploy.mjs src/breadth.mjs src/routes.mjs src/host.mjs src/model.mjs src/store.mjs lib/client.js` 全 OK（cmp IDENTICAL、nlink=1、备份锚点 .dsh-research/stock-kanban-hotdeploy/2026-12-01T07-50-56/）。装机目录无 client/ 源码目录（client 半走 lib/client.js 产物，仅部署产物不部署源码）。生效条件：client 半页面刷新即加载新 bundle；**服务端半（/breadth 路由）受 ESM 缓存限制，须 dsh-web 重启后在役**——重启前 breadth 拉取 404 → 客户端回退原计数文案（无变化属预期，非故障）。发版仍暂缓（等 DSH 0.2.3-rc，与 §12.71 节奏一致）。
