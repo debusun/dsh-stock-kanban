@@ -159,7 +159,7 @@ test("设置：开关文案语言实时跟随（v1.2 漏套实录回归）", () 
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     setLang("en");                                                 // 宿主语言中途切英
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
-    assert.equal(panel.el.querySelector(".skc-setting-sub").textContent, "Show breadth");
+    assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').closest(".skc-breadth-row").querySelector(".skc-colorsem-title").textContent, "Show breadth");
     assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show breadth");
   } finally { h.cleanup(); }
 });

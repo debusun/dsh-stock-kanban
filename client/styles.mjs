@@ -125,10 +125,10 @@ export const FLOAT_STYLE_TEXT = `
 /* 涨跌家数 chip（ADR-0010 v1.2）：不透明地板解耦透底毛玻璃，深浅主题对比可预测；不居中，随标题左侧排布 */
 .skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface)}
 .skc-breadth-sep{opacity:.55}
-/* 设置行：标题/提示居左、勾选框钉右（ADR-0010 v1.3） */
+/* 设置行：标题/提示居左、勾选框钉右对齐标题线（ADR-0010 v1.4——v1.3 实录：混用 skc-setting-notes 列布局类被后位规则覆盖，勾选框掉行） */
 .skc-breadth-row{display:flex;align-items:flex-start;gap:10px}
-.skc-breadth-row-main{flex:1;min-width:0}
-.skc-breadth-check{flex:none;width:18px;height:18px;margin-top:1px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.skc-breadth-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.skc-breadth-check{flex:none;width:18px;height:18px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .skc-breadth-check:hover{border-color:var(--skc-accent)}
 .skc-breadth-check[aria-checked="true"]{background:var(--skc-accent);border-color:var(--skc-accent)}
 .skc-breadth-check[aria-checked="true"]::after{content:"";width:9px;height:5px;border-left:2px solid var(--skc-surface);border-bottom:2px solid var(--skc-surface);transform:rotate(-45deg) translateY(-1px)}

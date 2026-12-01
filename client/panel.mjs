@@ -386,11 +386,11 @@ export function createPanel({ doc, win, store, views }) {
   /* 涨跌家数开关（ADR-0010）：默认开；类名复用既有设置区类；aria 随快照刷新（patchBreadth） */
   /* 涨跌家数开关（ADR-0010 v1.3）：行尾勾选框（role=checkbox）——标题/提示在左、控件钉右，写入走 store.setBreadthEnabled */
   const breadthWrap = doc.createElement("div");
-  breadthWrap.className = "skc-setting-notes skc-breadth-row";
+  breadthWrap.className = "skc-breadth-row";
   const breadthMain = doc.createElement("div");
   breadthMain.className = "skc-breadth-row-main";
   const breadthTitle = doc.createElement("div");
-  breadthTitle.className = "skc-setting-sub";
+  breadthTitle.className = "skc-colorsem-title";   // 与「涨跌配色」组标题同类：设置区字体/配色一致（主人目测 2026-12-01）
   breadthTitle.textContent = t("breadth.enabled");
   const breadthHint = doc.createElement("div");
   breadthHint.className = "skc-setting-footnote--weak";
