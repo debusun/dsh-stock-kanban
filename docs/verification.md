@@ -1179,6 +1179,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **本机在役副本**：hot-deploy lib/client.js + src/access.mjs（cmp IDENTICAL，备份 .dsh-research/stock-kanban-hotdeploy/2026-12-01T12-24-23/）——access.mjs 为服务端文件，**宿主重启前 ESM 旧守卫在役**；0.2.2-rc.5 上新旧守卫行为一致（委派路径未动），不重启无风险。
 - **未验证（不冒充已验证）**：真机 DSH 0.2.3（alpha/rc/final）未实测——委派分支=0.2.2 现行为已覆盖，回落分支单测三面覆盖（放行/同源放行/跨站拒），issue 报告者环境确认待回填；0.2.3 final 落地后需做 registry `verified`/兼容句核对（know-how 008，DSH 升级动作）。
 - **真机实测补完（2026-12-01 晚，主人授权隔离环境）**：DSH 0.2.3-alpha.3（npm @deepseek-ai/dsh@0.2.3-alpha.3 直装，DSH_HOME/端口 3097 与生产 3080 完全隔离）+ dsh-stock-kanban 0.3.15 → `GET /stock-kanban/state`（回环 + bootstrap token 换取的 dsh-auth 会话）→ **200** 返回插件 state（`driverKind:"dsh-storage"`，0.2.3 storage 服务正常供数；0.3.14 同形态 = 403 untrusted 即 issue 现象）；health 200；跨站请求被 0.2.3 框架层先行 403 forbidden（api-request-trust 前移生效）。证据 .dsh-research/dsh023-verify/verify-evidence.log。上条「真机 0.2.3 未实测」就此关闭；registry `verified`/兼容句核对留待 0.2.3 正式版升级动作（know-how 008）。
+- **issue #1 闭环（2026-12-01 晚）**：回复已发（iasiv5 身份，@ctarol2016 致谢 + 修复说明 + 隔离实测证据，GitHub issue #1 comment 7311813610）并关闭（completed）；真机验证证据见上条。遗留跟进：报告者 0.2.3-alpha.x 升级后确认；registry `verified`/兼容句核对留待 0.2.3 正式版升级动作。
 - **主人点验回填**：待目验后回填。
 
 ## 12.72 涨跌家数 header meta（ADR-0010，实施计划 2026-12-01-breadth-header-meta，2026-12-01，未发版）
