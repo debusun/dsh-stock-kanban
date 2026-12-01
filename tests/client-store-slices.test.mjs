@@ -311,3 +311,51 @@ test("setTrendColorMode 失败冒泡 toast.op-failed（mutate 管道，ADR-0009 
     store.dispose();
   }
 });
+
+/* ---------------- 涨跌家数轮询钩子（ADR-0010） ---------------- */
+
+test("pollBreadth：面板开+cn 活跃+开关开才请求", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;                       // 盘中注入（isMarketActive 读 Date.now）
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => ({ breadth: { up: 5, down: 6, flat: 7, total: 18, upRatio: 28, date: "2026-12-01", fetchedAt: 1, source: "sina" }, error: null })],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth.up, 5);
+    store.dispose();                               // 清轮询定时器（否则保活事件循环挂起）
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("pollBreadth：失败保留旧值不显示 stale", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => { throw new Error("boom"); }],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth, null);   // 从未成功过 → null（header 回退原文案）
+    store.dispose();                               // 清轮询定时器
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
