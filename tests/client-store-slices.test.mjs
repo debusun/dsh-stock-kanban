@@ -359,3 +359,26 @@ test("pollBreadth：失败保留旧值不显示 stale", async () => {
     Date.now = realNow;
   }
 });
+
+test("pollBreadth：闭市也拉取（host 按交易日门控，客户端不设开市闸）", async () => {
+  const SAT_NOW = Date.parse("2026-12-05T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => SAT_NOW;
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => ({ breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2026-12-04", fetchedAt: 1, source: "sina" }, error: null })],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth.up, 1);   // 闭市仍拉到（host 冻结缓存应答）
+    store.dispose();                               // 清轮询定时器
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});

@@ -23,6 +23,9 @@ const HEIGHT_FALLBACK = 160;
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
+// 东八区今天（YYYY-MM-DD）：涨跌家数日期线索的比较基准（与 src/breadth.mjs 的 cnDate 同口径）
+const cnToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+
 export function createPanel({ doc, win, store, views }) {
   let disposed = false;
   let open = false;
@@ -488,7 +491,7 @@ export function createPanel({ doc, win, store, views }) {
     headerMeta.replaceChildren();
     if (quoteMeta?.error) {
       headerMeta.textContent = t("app.meta.error");
-    } else if (snapshot?.breadth && business?.settings?.breadthEnabled !== false) {
+    } else if (snapshot?.breadth && business?.settings?.breadthEnabled !== false && ui.lastMarket === "cn") {
       const b = snapshot.breadth;
       const mode = business?.settings?.trendColorMode;
       const upCls = mode === "green-up" ? "skc-csp-green" : "skc-csp-red";   // native 按红涨（A股语境）
@@ -506,6 +509,12 @@ export function createPanel({ doc, win, store, views }) {
         seg("", "breadth.flat", b.flat),
         (() => { const sp = doc.createElement("span"); if (ratioCls) sp.className = ratioCls; sp.textContent = t("breadth.ratio") + " " + b.upRatio + "%"; return sp; })(),
       );
+      if (b.date && b.date !== cnToday()) {   // 跨交易日数据：行尾弱化日期线索（健康时沉默、异常时出声）
+        const cue = doc.createElement("span");
+        cue.textContent = ` · ${b.date.slice(5)}`;
+        cue.title = t("breadth.stale-date", { d: b.date });
+        headerMeta.append(cue);
+      }
     } else {
       headerMeta.textContent = t("app.meta", { n: business.symbols.length });
     }

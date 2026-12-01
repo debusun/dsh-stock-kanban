@@ -14,7 +14,7 @@
 import { api } from "./api.mjs";
 import { t, tErr } from "./i18n.mjs";
 import { compareBySort } from "../src/model.mjs";
-import { pollIntervalMs, isMarketActive } from "../src/sessions.mjs";
+import { pollIntervalMs } from "../src/sessions.mjs";
 
 const UI_KEY = "stock-kanban:ui:v1";
 /** 落盘字段集（会话态 panelOpen/view/detailId/showAdd/showSettings/quotaCapable 不落盘；quotaMerge 第四轮起不落盘：设置开关已隐藏，每次加载默认合并） */
@@ -227,7 +227,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
   async function pollBreadth() {
     if (!state.ui.panelOpen) return;
     if (state.business.settings.breadthEnabled === false) return;
-    if (!isMarketActive("cn", Date.now())) return;
+    // 不设开市闸：host 按交易日冻结/补取，闭市轮询打的是本地缓存（上游零流量）
     try {
       const data = await api.breadth();
       if (data?.breadth) set({ breadth: data.breadth });

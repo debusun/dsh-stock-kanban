@@ -59,7 +59,7 @@ test("header：breadth 可用渲染涨跌行，占比按档位着色", () => {
   setLang("zh");                                   // node 默认解析为 en，显式钉 zh
   const { h, panel, meta } = setupBreadthPanel();
   try {
-    panel.update({ business: { symbols: [], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } });
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, ui: { lastMarket: "cn" }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } });
     const text = meta().textContent;
     assert.ok(text.includes("涨 10") && text.includes("跌 20") && text.includes("平 3") && text.includes("上涨占比 30%"));
     const spans = [...meta().querySelectorAll("span")];
@@ -84,7 +84,7 @@ test("header：开关关 → 回退原计数文案；占比 50% 整取中性灰"
     panel.update({ business: { symbols: [], settings: { breadthEnabled: false } }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
     assert.ok(meta().textContent.includes("0 个自选"));   // 开关关 → 原文案（symbols 空）
     const { h: h2, panel: p2, meta: m2 } = setupBreadthPanel();
-    p2.update({ business: { symbols: [], settings: { breadthEnabled: true } }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
+    p2.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
     const ratioSpan = [...m2().querySelectorAll("span")].find((s) => s.textContent.includes("50%"));
     assert.ok(ratioSpan && !ratioSpan.className.includes("skc-csp-"));   // 50% 整 → 中性灰（无涨跌类）
     h2.cleanup();
@@ -128,5 +128,29 @@ test("设置：开关存在且切换写入 breadthEnabled", () => {
     assert.equal(btn.getAttribute("aria-pressed"), "true");   // 默认开
     btn.click();
     assert.ok(actions.some((a) => Array.isArray(a) && a[0] === "setBreadthEnabled" && a[1] === false), "点击写入 breadthEnabled: false");
+  } finally { h.cleanup(); }
+});
+
+test("header：breadth 仅 A 股 Tab 显示，其他市场 Tab 回退原文案", () => {
+  setLang("zh");
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    const state = { business: { symbols: [{ id: "cn:sh600519" }], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } };
+    panel.update({ ...state, ui: { lastMarket: "hk" } });
+    assert.ok(meta().textContent.includes("1 个自选"));          // 非 A 股 Tab → 原文案
+    panel.update({ ...state, ui: { lastMarket: "cn" } });
+    assert.ok(meta().textContent.includes("涨 10"));             // A 股 Tab → breadth 行
+  } finally { h.cleanup(); }
+});
+
+test("header：跨交易日数据带日期线索，当日数据不带", () => {
+  setLang("zh");
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2000-01-01" } });
+    assert.ok(meta().textContent.includes("· 01-01"));           // 跨交易日 → 线索（弱化继承色，无类名）
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: today } });
+    assert.ok(!meta().textContent.includes("01-01"));            // 当日 → 无线索
   } finally { h.cleanup(); }
 });
