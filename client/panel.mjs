@@ -384,21 +384,26 @@ export function createPanel({ doc, win, store, views }) {
   colorsemWrap.append(colorsemTitle, colorsemGroup);
 
   /* 涨跌家数开关（ADR-0010）：默认开；类名复用既有设置区类；aria 随快照刷新（patchBreadth） */
+  /* 涨跌家数开关（ADR-0010 v1.3）：行尾勾选框（role=checkbox）——标题/提示在左、控件钉右，写入走 store.setBreadthEnabled */
   const breadthWrap = doc.createElement("div");
-  breadthWrap.className = "skc-setting-notes";
+  breadthWrap.className = "skc-setting-notes skc-breadth-row";
+  const breadthMain = doc.createElement("div");
+  breadthMain.className = "skc-breadth-row-main";
   const breadthTitle = doc.createElement("div");
   breadthTitle.className = "skc-setting-sub";
   breadthTitle.textContent = t("breadth.enabled");
   const breadthHint = doc.createElement("div");
   breadthHint.className = "skc-setting-footnote--weak";
   breadthHint.textContent = t("breadth.enabled.hint");
+  breadthMain.append(breadthTitle, breadthHint);
   const breadthBtn = doc.createElement("button");
   breadthBtn.type = "button";
-  breadthBtn.className = "skc-btn";
+  breadthBtn.className = "skc-breadth-check";
   breadthBtn.dataset.action = "breadth-toggle";
-  breadthBtn.setAttribute("aria-pressed", "true");
+  breadthBtn.setAttribute("role", "checkbox");
+  breadthBtn.setAttribute("aria-checked", "true");
   breadthBtn.addEventListener("click", () => store.setBreadthEnabled(snapshot?.business?.settings?.breadthEnabled !== true));
-  breadthWrap.append(breadthTitle, breadthHint, breadthBtn);
+  breadthWrap.append(breadthMain, breadthBtn);
 
   /** 涨跌配色组原位刷新：aria-checked 以快照为准（无乐观更新，写入失败=下一次快照仍旧档自然回滚）；
       静态文案重套 t()（语言实时跟随，骨架静态文案重套惯例同 list.mjs:450） */
@@ -417,8 +422,10 @@ export function createPanel({ doc, win, store, views }) {
   /** 涨跌家数开关原位刷新：aria-pressed/强调类以快照为准（无乐观更新，写入失败=下一次快照自然回滚） */
   const patchBreadth = (next) => {
     const on = next?.business?.settings?.breadthEnabled !== false;
-    breadthBtn.setAttribute("aria-pressed", String(on));
-    breadthBtn.classList.toggle("skc-toggle-on", on);
+    breadthTitle.textContent = t("breadth.enabled");           // 文案重套：语言实时跟随（v1.2 实录：漏套致英文界面显示中文）
+    breadthHint.textContent = t("breadth.enabled.hint");
+    breadthBtn.setAttribute("aria-checked", String(on));
+    breadthBtn.setAttribute("aria-label", t("breadth.enabled"));
   };
   /* 设置体：备份行组 + 页尾脚注（第四轮 2026-11-10：合并显示额度开关已隐藏，默认合并，不再提供设置项） */
   const settingsBody = doc.createElement("div");
@@ -512,9 +519,13 @@ export function createPanel({ doc, win, store, views }) {
         return sp;
       };
       headerMeta.classList.add("skc-breadth-chip");
+      const scopeLabel = t("breadth.scope");
+      if (scopeLabel) {
+        const scopeSp = doc.createElement("span");
+        scopeSp.textContent = scopeLabel;
+        headerMeta.append(scopeSp, sep());
+      }
       headerMeta.append(
-        (() => { const sp = doc.createElement("span"); sp.textContent = t("breadth.scope"); return sp; })(),   // 口径前缀（P2）
-        sep(),
         val(upCls, "breadth.up", b.up),
         sep(),
         val(downCls, "breadth.down", b.down),

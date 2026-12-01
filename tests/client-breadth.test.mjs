@@ -131,9 +131,36 @@ test("设置：开关存在且切换写入 breadthEnabled", () => {
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     const btn = panel.el.querySelector('[data-action="breadth-toggle"]');
     assert.ok(btn, "开关按钮存在");
-    assert.equal(btn.getAttribute("aria-pressed"), "true");   // 默认开
+    assert.equal(btn.getAttribute("role"), "checkbox");            // 勾选框语义（v1.3）
+    assert.ok(btn.className.includes("skc-breadth-check"));
+    assert.equal(btn.getAttribute("aria-checked"), "true");        // 默认开
+    assert.equal(btn.getAttribute("aria-label"), "显示涨跌家数");
     btn.click();
     assert.ok(actions.some((a) => Array.isArray(a) && a[0] === "setBreadthEnabled" && a[1] === false), "点击写入 breadthEnabled: false");
+  } finally { h.cleanup(); }
+});
+
+test("header：英文界面省略 SH/SZ 前缀（口径走 title）", () => {
+  setLang("en");
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17 } });
+    const text = meta().textContent;
+    assert.ok(!text.includes("SH/SZ"));                            // en 前缀退役（主人拍板 2026-12-01）
+    assert.ok(text.includes("Up 1") && text.includes("17%"));
+    assert.ok(meta().title.includes("All SH/SZ stocks (6)"));      // 口径信息在 chip title
+  } finally { h.cleanup(); }
+});
+
+test("设置：开关文案语言实时跟随（v1.2 漏套实录回归）", () => {
+  setLang("zh");
+  const { h, panel } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
+    setLang("en");                                                 // 宿主语言中途切英
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
+    assert.equal(panel.el.querySelector(".skc-setting-sub").textContent, "Show breadth");
+    assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show breadth");
   } finally { h.cleanup(); }
 });
 

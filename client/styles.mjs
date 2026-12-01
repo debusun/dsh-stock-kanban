@@ -123,8 +123,16 @@ export const FLOAT_STYLE_TEXT = `
 .skc-quote-error .skc-title::before{background:var(--skc-danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--skc-danger) 16%,transparent)}
 .skc-header-meta{color:var(--skc-text-2);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
 /* 涨跌家数 chip（ADR-0010 v1.2）：不透明地板解耦透底毛玻璃，深浅主题对比可预测；不居中，随标题左侧排布 */
-.skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;padding:2px 8px;border-radius:999px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface)}
+.skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface)}
 .skc-breadth-sep{opacity:.55}
+/* 设置行：标题/提示居左、勾选框钉右（ADR-0010 v1.3） */
+.skc-breadth-row{display:flex;align-items:flex-start;gap:10px}
+.skc-breadth-row-main{flex:1;min-width:0}
+.skc-breadth-check{flex:none;width:18px;height:18px;margin-top:1px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.skc-breadth-check:hover{border-color:var(--skc-accent)}
+.skc-breadth-check[aria-checked="true"]{background:var(--skc-accent);border-color:var(--skc-accent)}
+.skc-breadth-check[aria-checked="true"]::after{content:"";width:9px;height:5px;border-left:2px solid var(--skc-surface);border-bottom:2px solid var(--skc-surface);transform:rotate(-45deg) translateY(-1px)}
+.skc-breadth-check:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px}
 .skc-spacer{flex:1}
 .skc-body{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
 .skc-layer{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}

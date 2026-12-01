@@ -235,8 +235,8 @@ const en = {
   "breadth.up": "Up",
   "breadth.down": "Down",
   "breadth.flat": "Flat",
-  "breadth.scope": "SH/SZ",
-  "breadth.full": "SH/SZ all stocks ({n}) · up ratio {r}%",
+  "breadth.scope": "",   /* en：省略前缀（口径信息在 chip title 的 breadth.full 里） */
+  "breadth.full": "All SH/SZ stocks ({n}) · up ratio {r}%",
   "breadth.enabled": "Show breadth",
   "breadth.enabled.hint": "Shows SH/SZ advance-decline counts and up ratio in the panel header (≈60s refresh, frozen after close)",
   "breadth.stale-date": "Data as of {d} close",
