@@ -507,6 +507,7 @@ export function createPanel({ doc, win, store, views }) {
     // 涨跌家数（ADR-0010 v1.2）：行情错误态优先；breadth 可用且开关开且 cn Tab → 底衬 chip；否则回退原计数文案
     headerMeta.replaceChildren();
     headerMeta.classList.remove("skc-breadth-chip");
+    headerMeta.classList.remove("is-stale");
     headerMeta.title = "";
     if (quoteMeta?.error) {
       headerMeta.textContent = t("app.meta.error");
@@ -525,6 +526,7 @@ export function createPanel({ doc, win, store, views }) {
       const sep = () => {
         const sp = doc.createElement("span");
         sp.className = "skc-breadth-sep";
+        sp.setAttribute("aria-hidden", "true");   // 分隔点不进 SR 流（critique F2：逐个朗读 middle dot 是噪声）
         sp.append(doc.createTextNode(" · "));   // 分隔点恒中性（P5）：不随段着色
         return sp;
       };
@@ -542,14 +544,19 @@ export function createPanel({ doc, win, store, views }) {
         sep(),
         val("", "breadth.flat", b.flat),
         sep(),
-        (() => { const sp = doc.createElement("span"); if (ratioCls) sp.className = ratioCls; sp.textContent = b.upRatio + "%"; return sp; })(),   // 裸占比（P4/P3：label 退役，含义走 chip title）
+        (() => {
+          const sp = doc.createElement("span");
+          if (ratioCls) sp.className = ratioCls;
+          sp.textContent = b.upRatio + "%";
+          const sr = doc.createElement("span");
+          sr.className = "skc-sr-only";
+          sr.textContent = t("breadth.ratio.label");   // SR 指称（critique F2：裸 % 无指称，P4 去词时误摘）
+          sp.append(sr);
+          return sp;
+        })(),   // 裸占比（P4/P3：label 退役，视觉含义走 chip title）
       );
       const stale = b.date && b.date !== cnToday();
-      if (stale) {
-        const cue = doc.createElement("span");
-        cue.textContent = b.date.slice(5);
-        headerMeta.append(sep(), cue);
-      }
+      headerMeta.classList.toggle("is-stale", stale);   // 跨交易日零宽角标（critique F1）：日期全文走 title，文本流零成本
       // 整行 title 兜底（截断/触屏可达性）：全称 + 口径 +（跨交易日）收盘日期
       headerMeta.title = t("breadth.full", { n: b.total, r: b.upRatio }) + (stale ? " · " + t("breadth.stale-date", { d: b.date }) : "");
     } else {

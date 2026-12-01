@@ -123,7 +123,12 @@ export const FLOAT_STYLE_TEXT = `
 .skc-quote-error .skc-title::before{background:var(--skc-danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--skc-danger) 16%,transparent)}
 .skc-header-meta{color:var(--skc-text-2);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
 /* 涨跌家数 chip（ADR-0010 v1.2）：不透明地板解耦透底毛玻璃，深浅主题对比可预测；不居中，随标题左侧排布 */
-.skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface)}
+/* 涨跌家数 chip（ADR-0010 v2.0，critique F1/F4/F5）：不透明 ink 混底与宿主壁纸解耦、hairline 弱边（非交互降档）、
+   position:relative 承载跨交易日零宽角标（is-stale，日期全文在 title） */
+.skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline);background:color-mix(in srgb,var(--skc-text) 5%,var(--skc-surface));position:relative}
+.skc-breadth-chip.is-stale::after{content:"";position:absolute;top:-2px;right:-2px;width:6px;height:6px;border-radius:999px;background:var(--skc-warn)}
+.skc-sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.skc-breadth-sep{opacity:.55}
 .skc-breadth-sep{opacity:.55}
 /* 设置三段分区（critique 方案 A+C，v1.5）：组标题复用 colorsem-title；整行开关行；备份折叠一行 */
 .skc-breadth-sec,.skc-backup-sec{display:flex;flex-direction:column;gap:5px}

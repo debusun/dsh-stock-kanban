@@ -65,9 +65,13 @@ test("header：breadth 可用渲染涨跌行，占比按档位着色", () => {
     assert.ok(text.includes("沪深"));                                            // 口径前缀（P2）
     assert.ok(meta().classList.contains("skc-breadth-chip"));                    // 底衬 chip（P1）
     assert.ok(meta().title.includes("上涨占比 30%"));                             // 全称走 chip title（P4/P3）
-    assert.ok(!text.includes("上涨占比"));                                        // label 退役
+    const labelVisible = [...meta().querySelectorAll("span:not(.skc-sr-only)")].some((x) => [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes("上涨占比")));
+    assert.ok(!labelVisible, "label 视觉退役：仅 SR 隐藏文本承载（F2）");
     const seps = [...meta().querySelectorAll(".skc-breadth-sep")];
     assert.ok(seps.length >= 4 && seps.every((s) => !s.className.includes("skc-csp-")));   // 分隔点恒中性（P5）
+    assert.ok(seps.every((x) => x.getAttribute("aria-hidden") === "true"));   // 分隔点不进 SR 流（F2）
+    const sr = meta().querySelector(".skc-sr-only");
+    assert.ok(sr && sr.textContent === "上涨占比");                            // 占比 SR 指称（F2）
     const spans = [...meta().querySelectorAll("span")];
     assert.ok(spans.some((s) => s.className.includes("skc-csp-red") && s.textContent.startsWith("涨")));
     assert.ok(spans.some((s) => s.className.includes("skc-csp-green") && s.textContent.startsWith("跌")));
@@ -178,14 +182,16 @@ test("header：breadth 仅 A 股 Tab 显示，其他市场 Tab 回退原文案",
   } finally { h.cleanup(); }
 });
 
-test("header：跨交易日数据带日期线索，当日数据不带", () => {
+test("header：跨交易日零宽角标（is-stale），当日不带", () => {
   setLang("zh");
   const { h, panel, meta } = setupBreadthPanel();
   try {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2000-01-01" } });
-    assert.ok(meta().textContent.includes("· 01-01"));           // 跨交易日 → 线索（弱化继承色，无类名）
+    assert.ok(meta().classList.contains("is-stale"));            // 跨交易日 → 零宽角标类（critique F1）
+    assert.ok(!meta().textContent.includes("01-01"));            // 日期不上屏（零宽，全文走 title）
+    assert.ok(meta().title.includes("2000-01-01"));              // title 全文含收盘日期
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: today } });
-    assert.ok(!meta().textContent.includes("01-01"));            // 当日 → 无线索
+    assert.ok(!meta().classList.contains("is-stale"));           // 当日 → 无角标
   } finally { h.cleanup(); }
 });
