@@ -95,9 +95,9 @@ function note(row) {
   }
 }
 
-export function createRoutes({ store, quotes, chain, logger, trust, diag }) {
+export function createRoutes({ store, quotes, chain, logger, trust, diag, breadth } = {}) {
   if (!chain) throw new Error("chain-required: createRoutes({ ..., chain })——添加校验与 K线/分时备源已收拢 chain.mjs（ADR-0007）");
-  deps = { store, quotes, chain, logger: logger ?? console, diag: diag ?? null };
+  deps = { store, quotes, chain, logger: logger ?? console, diag: diag ?? null, breadth };
   /**
    * route.status 日志门（P1-6，2026-11-13）：同 path+status 两分钟内最多一行，重复只计 dropped——
    * 死上游不再刷屏（纪律参考 dsh-market-lens 的 route.status gate，MIT，见 NOTICE）。
@@ -151,6 +151,7 @@ export function createRoutes({ store, quotes, chain, logger, trust, diag }) {
     route(`${PREFIX}/minute`, minuteRoute),
     route(`${PREFIX}/export`, exportRoute),
     route(`${PREFIX}/import`, mutation(importRoute, IMPORT_BODY_MAX, "import")),
+    route(`${PREFIX}/breadth`, breadthRoute),
     route(`${PREFIX}/health`, healthRoute),
     route(`${PREFIX}/diag`, diagRoute),
   ];
@@ -521,6 +522,21 @@ async function importRoute(body, res) {
     removed: result.removed,
     rejected: parsed.rejected,
   });
+}
+
+/** 涨跌家数（ADR-0010）：惰性 TTL，失败回退上次成功快照 */
+async function breadthRoute(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    sendJson(res, 405, { error: "method-not-allowed" });
+    return;
+  }
+  try {
+    const result = await deps.breadth.get();
+    sendJson(res, 200, result);
+  } catch (e) {
+    sendJson(res, 500, { error: String(e?.message ?? e) });
+  }
 }
 
 function healthRoute(_req, res) {

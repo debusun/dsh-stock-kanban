@@ -17,14 +17,14 @@ const SYM = {
   name: "贵州茅台", addedAt: "2026-01-01T00:00:00.000Z", sort: 1,
 };
 
-async function startServer({ trust, logger, diag, chain } = {}) {
+async function startServer({ trust, logger, diag, chain, breadth } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "sk-routes-"));
   process.env.DSH_STOCK_KANBAN_FILE = join(dir, "data.json");
   const store = new Store({}, { info() {}, warn() {} });
   await store.init();
   await store.addSymbol(SYM);
   const quotes = createQuoteService({ chain: createChain({}) });
-  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag });
+  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
   const server = http.createServer((req, res) => {
     const route = routes.find((r) => r.path === (req.url ?? "").split("?")[0]);
     if (!route) { res.writeHead(404); res.end("not found"); return; }
@@ -221,6 +221,18 @@ test("路由：/health 不含业务数据", async () => {
     assert.ok(!text.includes("sh600519"));
     assert.ok(!text.includes("贵州茅台"));
     assert.ok(res.body.providers.tencent !== undefined); // §12.45：health 按 (提供方,市场) 嵌套、仅含已触达键——未触达时 provider 键存在但为空对象；触达后为 providers.tencent.cn
+  } finally { t.close(); }
+});
+
+/* ---------------- 涨跌家数路由（ADR-0010） ---------------- */
+
+test("breadth 路由：注册且应答缓存命中（不触网）", async () => {
+  const t = await startServer({ breadth: { get: async () => ({ breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2026-12-01", fetchedAt: 1, source: "push2" }, error: null }), health: () => ({}) } });
+  try {
+    const res = await t.j("/stock-kanban/breadth");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.breadth.up, 1);
+    assert.equal(res.body.error, null);
   } finally { t.close(); }
 });
 
