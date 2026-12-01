@@ -1625,3 +1625,31 @@ test("panel · holdingsOnly 切换：footer 开关图标↔chip 双向恢复（s
     assert.ok(s.panel.el.querySelector(".skc-holdings-chip"), "再开 chip 回归");
   } finally { s.h.cleanup(); }
 });
+
+test("panel · 语言切换零 CJK 残留（en 界面下设置对话框与 header 无中文字符；v1.2/v1.6 漏套实录回归）", () => {
+  setLang("zh");
+  const h = createDomHarness();
+  const host = h.document.createElement("div");
+  h.document.body.append(host);
+  const shadow = host.attachShadow({ mode: "open" });
+  const noop = () => {};
+  const stubView = () => ({ el: h.document.createElement("div"), update() {}, dispose() {} });
+  const store = { closePanel: noop, setCapsuleSymbol: noop, setPrivacy: noop, setShowAdd: noop, setShowSettings: noop, pollQuotes: noop, setQuotaMerge: noop, setBreadthEnabled: noop };
+  const views = { list: stubView(), detail: stubView(), add: stubView(), backup: stubView() };
+  const panel = createPanel({ doc: h.document, win: h.window, store, views });
+  shadow.append(panel.el);
+  try {
+    const snap = { business: { rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [{ id: "cn:sh600519" }] }, quotes: {}, quoteMeta: { fetchedAt: 1, error: null }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date()) }, providers: null, toast: null };
+    setLang("en");
+    panel.update({ ...snap, ui: { panelOpen: true, view: "list", showSettings: true, lastMarket: "cn" } });
+    const dialog = panel.el.querySelector(".skc-dialog--settings");
+    assert.ok(dialog, "设置对话框在位");
+    const cjk = /[\u4e00-\u9fff]/;
+    assert.equal(cjk.test(dialog.textContent), false, "设置对话框 en 界面零中文字符（构造期静态文案必须进 patch 重套）");
+    assert.equal(cjk.test(panel.el.querySelector(".skc-header-meta").textContent), false, "header meta en 界面零中文字符");
+  } finally {
+    setLang("zh");
+    panel.dispose();
+    h.cleanup();
+  }
+});
