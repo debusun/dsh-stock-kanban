@@ -240,7 +240,7 @@ const en = {
   "breadth.scope": "",   /* en：省略前缀（口径信息在 chip title 的 breadth.full 里） */
   "breadth.full": "All SH/SZ stocks ({n}) · up ratio {r}%",
   "breadth.section": "Breadth",
-  "breadth.enabled": "Show SH/SZ breadth",
+  "breadth.enabled": "Show SH/SZ advance/decline counts",
   "breadth.enabled.hint": "A-shares tab header · ≈60s refresh",
   "breadth.stale-date": "Data as of {d} close",
   "breadth.stale-date": "Data as of {d} close",
@@ -252,7 +252,7 @@ const en = {
   "app.settings": "Settings",
   "colorsem.title": "Trend colors",
   "colorsem.mode.redup": "Red up",
-  "colorsem.sub.redup": "CN",
+  "colorsem.sub.redup": "China",
   "colorsem.mode.greenup": "Green up",
   "colorsem.sub.greenup": "International",
   "colorsem.mode.native": "Native",

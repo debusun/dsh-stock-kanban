@@ -162,8 +162,11 @@ test("设置：开关文案语言实时跟随（v1.2 漏套实录回归）", () 
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     const sec = panel.el.querySelector('[data-action="breadth-toggle"]').closest(".skc-breadth-sec");
     assert.equal(sec.querySelector(".skc-colorsem-title").textContent, "Breadth");   // 组标题（方案 A）
-    assert.equal(sec.querySelector(".skc-breadth-switch-title").textContent, "Show SH/SZ breadth");
-    assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show SH/SZ breadth");
+    assert.equal(sec.querySelector(".skc-breadth-switch-title").textContent, "Show SH/SZ advance/decline counts");
+    assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show SH/SZ advance/decline counts");
+    assert.equal(panel.el.querySelector(".skc-backup-sec .skc-colorsem-title").textContent, "Backup");           // 备份折叠行重套（patchBackup）
+    assert.equal(panel.el.querySelector(".skc-backup-row .skc-backup-textbtn").textContent, "Export backup");
+    assert.equal(panel.el.querySelector(".skc-backup-sec .skc-warn-text").textContent, "Import overwrites all current data — export a backup first.");   // 常显告警（v1.6 还原）
   } finally { h.cleanup(); }
 });
 

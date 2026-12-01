@@ -436,8 +436,11 @@ export function createPanel({ doc, win, store, views }) {
   backupImportBtn.textContent = t("backup.import");
   const backupWarnDot = doc.createElement("span");
   backupWarnDot.className = "skc-warn-dot";
-  backupWarnDot.title = t("backup.import.hint");
-  backupRow.append(backupExportBtn, backupImportBtn, backupWarnDot);
+  backupWarnDot.hidden = true;   // 告警还原为常显文案行（主人拍板 2026-12-01：黄点悬停太隐蔽），元素退役留位
+  backupRow.append(backupExportBtn, backupImportBtn);
+  const backupWarnLine = doc.createElement("div");
+  backupWarnLine.className = "skc-warn-text skc-backup-warnline";
+  backupWarnLine.textContent = t("backup.import.hint");   // 常显安全警示（浅色对比已修）
   const backupBody = doc.createElement("div");
   backupBody.className = "skc-backup-body";
   backupBody.hidden = true;
@@ -450,7 +453,7 @@ export function createPanel({ doc, win, store, views }) {
     backupBody.hidden = !backupBody.hidden;
     if (!backupBody.hidden) views.backup.el.querySelector("button.skc-btn")?.focus();
   });
-  backupWrap.append(backupSecTitle, backupRow, backupBody);
+  backupWrap.append(backupSecTitle, backupRow, backupWarnLine, backupBody);
 
   /** 涨跌配色组原位刷新：aria-checked 以快照为准（无乐观更新，写入失败=下一次快照仍旧档自然回滚）；
       静态文案重套 t()（语言实时跟随，骨架静态文案重套惯例同 list.mjs:450） */
@@ -476,6 +479,13 @@ export function createPanel({ doc, win, store, views }) {
     breadthHint.textContent = t("breadth.enabled.hint");
     breadthSwitch.setAttribute("aria-checked", String(on));
     breadthSwitch.setAttribute("aria-label", t("breadth.enabled"));
+  };
+  /* 备份折叠行文案重套（v1.6：折叠行三元素构造期静态赋值，漏套致中文界面英文实录） */
+  const patchBackup = () => {
+    backupSecTitle.textContent = t("backup.section");
+    backupExportBtn.textContent = t("backup.export");
+    backupImportBtn.textContent = t("backup.import");
+    backupWarnLine.textContent = t("backup.import.hint");
   };
   /* radiogroup 方向键（critique #4）：四向循环切换并聚焦（roving tabindex 由 patchColorsem 维护） */
   colorsemGroup.addEventListener("keydown", (e) => {
@@ -691,6 +701,7 @@ export function createPanel({ doc, win, store, views }) {
       views.backup.update(next);
       patchColorsem(next); // 涨跌配色组：aria 以快照为准（ADR-0009 T7）
       patchBreadth(next);  // 涨跌家数开关：aria 以快照为准（ADR-0010）
+      patchBackup();       // 备份折叠行：文案重套（语言实时跟随）
     }
     patchToast(); // toast 轻路径：不依赖 structural（空切片 emit 也能显示/清除）
     const structural = changed === undefined

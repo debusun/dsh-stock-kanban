@@ -133,9 +133,9 @@ export const FLOAT_STYLE_TEXT = `
 .skc-breadth-switch:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px}
 .skc-breadth-switch-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .skc-breadth-switch-title{font-size:12.5px;line-height:17px;color:var(--skc-text)}
-.skc-breadth-check{flex:none;width:20px;height:20px;border-radius:5px;border:1px solid var(--skc-hairline-strong);background:var(--skc-surface);display:inline-flex;align-items:center;justify-content:center}
-.skc-breadth-switch[aria-checked="true"] .skc-breadth-check{background:var(--skc-accent);border-color:var(--skc-accent)}
-.skc-breadth-switch[aria-checked="true"] .skc-breadth-check::after{content:"";width:9px;height:5px;border-left:2px solid var(--skc-surface);border-bottom:2px solid var(--skc-surface);transform:rotate(-45deg) translateY(-1px)}
+.skc-breadth-check{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}   /* 与配色卡 radio 圆点同款视觉（主人目测 2026-12-01） */
+.skc-breadth-switch[aria-checked="true"] .skc-breadth-check{border-color:var(--skc-accent);background:var(--skc-accent);box-shadow:inset 0 0 0 2px var(--skc-surface)}
+.skc-backup-warnline{margin:0}
 .skc-backup-row{display:flex;align-items:center;gap:12px}
 .skc-backup-textbtn{background:none;border:none;padding:0;color:var(--skc-text);font-size:12px;line-height:18px;cursor:pointer}
 .skc-backup-textbtn:hover{color:var(--skc-accent)}
