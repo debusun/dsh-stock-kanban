@@ -553,7 +553,7 @@ export function createPanel({ doc, win, store, views }) {
       // 整行 title 兜底（截断/触屏可达性）：全称 + 口径 +（跨交易日）收盘日期
       headerMeta.title = t("breadth.full", { n: b.total, r: b.upRatio }) + (stale ? " · " + t("breadth.stale-date", { d: b.date }) : "");
     } else {
-      headerMeta.textContent = t("app.meta", { n: business.symbols.length });
+      // 「N 个自选 · 跨浏览器共享」已退役（主人拍板 2026-12-01）：计数由 Tab 行承担、口径说明迁胶囊 tooltip；header 空置
     }
 
     listLayer.hidden = ui.view === "detail";

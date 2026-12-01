@@ -30,7 +30,6 @@ const zh = {  "market.cn": "A 股",
   "kind.index": "指数",
 
   "app.title": "盯盘",
-  "app.meta": "{n} 个自选 · 跨浏览器共享",
   "app.meta.error": "行情服务异常",
   "breadth.up": "涨",
   "breadth.down": "跌",
@@ -57,6 +56,7 @@ const zh = {  "market.cn": "A 股",
   "capsule.stale": "行情旧",
   "capsule.closed": "休市",
   "capsule.tip.stale": "行情已过期：触价标记暂停显示",
+  "capsule.tip.meta": "{n} 个自选 · 数据存 DSH 实例，跨浏览器共享",
 
   "badge.stale": "旧",
   "badge.closed": "休",
@@ -228,7 +228,6 @@ const en = {
   "kind.index": "Index",
 
   "app.title": "Watchlist",
-  "app.meta": "{n} symbols · synced across browsers",
   "app.meta.error": "Quote service error",
   "breadth.up": "Up",
   "breadth.down": "Down",
@@ -257,6 +256,7 @@ const en = {
   "capsule.stale": "Stale",
   "capsule.closed": "Closed",
   "capsule.tip.stale": "Quote stale: trigger marks paused",
+  "capsule.tip.meta": "{n} symbols · synced across browsers (stored in DSH instance)",
 
   "badge.stale": "Stale",
   "badge.closed": "Closed",

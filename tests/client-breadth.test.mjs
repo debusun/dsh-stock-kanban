@@ -79,7 +79,7 @@ test("header：breadth 不可用回退原计数文案", () => {
   const { h, panel, meta } = setupBreadthPanel();
   try {
     panel.update({ business: { symbols: [{ id: "cn:sh600519" }], settings: { breadthEnabled: true } }, breadth: null });
-    assert.ok(meta().textContent.includes("1 个自选"));   // app.meta 回退（zh 字典）
+    assert.equal(meta().textContent, "", "breadth 不可用 → header 空置（app.meta 已退役，主人拍板 2026-12-01）");
   } finally { h.cleanup(); }
 });
 
@@ -88,7 +88,7 @@ test("header：开关关 → 回退原计数文案；占比 50% 整取中性灰"
   const { h, panel, meta } = setupBreadthPanel();
   try {
     panel.update({ business: { symbols: [], settings: { breadthEnabled: false } }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
-    assert.ok(meta().textContent.includes("0 个自选"));   // 开关关 → 原文案（symbols 空）
+    assert.equal(meta().textContent, "", "开关关 → header 空置");
     const { h: h2, panel: p2, meta: m2 } = setupBreadthPanel();
     p2.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { lastMarket: "cn" }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
     const ratioSpan = [...m2().querySelectorAll("span")].find((s) => s.textContent.includes("50%"));
@@ -172,7 +172,7 @@ test("header：breadth 仅 A 股 Tab 显示，其他市场 Tab 回退原文案",
   try {
     const state = { business: { symbols: [{ id: "cn:sh600519" }], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } };
     panel.update({ ...state, ui: { lastMarket: "hk" } });
-    assert.ok(meta().textContent.includes("1 个自选"));          // 非 A 股 Tab → 原文案
+    assert.equal(meta().textContent, "", "非 A 股 Tab → header 空置");
     panel.update({ ...state, ui: { lastMarket: "cn" } });
     assert.ok(meta().textContent.includes("涨 10"));             // A 股 Tab → breadth 行
   } finally { h.cleanup(); }
