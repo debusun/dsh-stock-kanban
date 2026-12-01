@@ -237,7 +237,7 @@ const en = {
   "breadth.flat": "Flat",
   "breadth.scope": "",   /* en：省略前缀（口径信息在 chip title 的 breadth.full 里） */
   "breadth.full": "All SH/SZ stocks ({n}) · up ratio {r}%",
-  "breadth.enabled": "Show breadth",
+  "breadth.enabled": "Show SH/SZ breadth",
   "breadth.enabled.hint": "A-shares tab header · ≈60s refresh",
   "breadth.stale-date": "Data as of {d} close",
   "breadth.stale-date": "Data as of {d} close",
