@@ -382,3 +382,28 @@ test("pollBreadth：闭市也拉取（host 按交易日门控，客户端不设�
     Date.now = realNow;
   }
 });
+
+test("pollBreadth：开关关 → 不发任何 /breadth 请求（上游零流量）", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;
+  try {
+    const storage = createStorageStub();
+    let breadthHits = 0;
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: false }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => { breadthHits++; return { breadth: { up: 5, down: 6, flat: 7, total: 18, upRatio: 28, date: "2026-12-01", fetchedAt: 1, source: "sina" }, error: null }; }],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();                      // settings.breadthEnabled=false
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth, null);    // 未取数
+    assert.equal(breadthHits, 0);                    // /breadth 零命中（客户端门早退）
+    store.dispose();
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
