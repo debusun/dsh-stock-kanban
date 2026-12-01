@@ -357,8 +357,8 @@ export function createPanel({ doc, win, store, views }) {
     const labelEl = doc.createElement("span");
     labelEl.className = "skc-colorsem-label";
     labelEl.dataset.key = opt.label;
-    head.append(dot, labelEl);
-    row.append(head); // 选择框（radio+label）恒为卡内首行（2026-11-17 统一目验）：与原生卡同构，副标降为第二行
+    head.append(labelEl, dot);   // radio 圆点移至卡片右侧（主人拍板 2026-12-01：与 breadth 行勾选位对齐）
+    row.append(head); // 副标降为第二行
     if (opt.sub) {
       const subEl = doc.createElement("span");
       subEl.className = "skc-colorsem-sub";
@@ -418,42 +418,13 @@ export function createPanel({ doc, win, store, views }) {
   breadthSwitch.addEventListener("click", () => store.setBreadthEnabled(snapshot?.business?.settings?.breadthEnabled !== true));
   breadthWrap.append(breadthSecTitle, breadthSwitch);
 
-  /* 备份区（critique 方案 C）：组标题 + 一行折叠（导出直下、导入展开） + 可展开体（views.backup 全链不动） */
+  /* 备份区（critique 方案 A 修订，主人拍板 2026-12-01：折叠行文字钮存在感过低——恢复大按钮对的一目了然，保留组标题） */
   const backupWrap = doc.createElement("div");
   backupWrap.className = "skc-backup-sec";
   const backupSecTitle = doc.createElement("div");
   backupSecTitle.className = "skc-colorsem-title";
   backupSecTitle.textContent = t("backup.section");
-  const backupRow = doc.createElement("div");
-  backupRow.className = "skc-backup-row";
-  const backupExportBtn = doc.createElement("button");
-  backupExportBtn.type = "button";
-  backupExportBtn.className = "skc-backup-textbtn";
-  backupExportBtn.textContent = t("backup.export");
-  const backupImportBtn = doc.createElement("button");
-  backupImportBtn.type = "button";
-  backupImportBtn.className = "skc-backup-textbtn";
-  backupImportBtn.textContent = t("backup.import");
-  const backupWarnDot = doc.createElement("span");
-  backupWarnDot.className = "skc-warn-dot";
-  backupWarnDot.hidden = true;   // 告警还原为常显文案行（主人拍板 2026-12-01：黄点悬停太隐蔽），元素退役留位
-  backupRow.append(backupExportBtn, backupImportBtn);
-  const backupWarnLine = doc.createElement("div");
-  backupWarnLine.className = "skc-warn-text skc-backup-warnline";
-  backupWarnLine.textContent = t("backup.import.hint");   // 常显安全警示（浅色对比已修）
-  const backupBody = doc.createElement("div");
-  backupBody.className = "skc-backup-body";
-  backupBody.hidden = true;
-  backupBody.append(views.backup.el);
-  backupExportBtn.addEventListener("click", () => {
-    backupBody.hidden = false;   // 导出锚在可展开体内：先展开再程序化点击（隐藏元素 click 同样触发下载）
-    views.backup.el.querySelector('a.skc-btn')?.click();
-  });
-  backupImportBtn.addEventListener("click", () => {
-    backupBody.hidden = !backupBody.hidden;
-    if (!backupBody.hidden) views.backup.el.querySelector("button.skc-btn")?.focus();
-  });
-  backupWrap.append(backupSecTitle, backupRow, backupWarnLine, backupBody);
+  backupWrap.append(backupSecTitle, views.backup.el);
 
   /** 涨跌配色组原位刷新：aria-checked 以快照为准（无乐观更新，写入失败=下一次快照仍旧档自然回滚）；
       静态文案重套 t()（语言实时跟随，骨架静态文案重套惯例同 list.mjs:450） */
@@ -483,9 +454,6 @@ export function createPanel({ doc, win, store, views }) {
   /* 备份折叠行文案重套（v1.6：折叠行三元素构造期静态赋值，漏套致中文界面英文实录） */
   const patchBackup = () => {
     backupSecTitle.textContent = t("backup.section");
-    backupExportBtn.textContent = t("backup.export");
-    backupImportBtn.textContent = t("backup.import");
-    backupWarnLine.textContent = t("backup.import.hint");
   };
   /* radiogroup 方向键（critique #4）：四向循环切换并聚焦（roving tabindex 由 patchColorsem 维护） */
   colorsemGroup.addEventListener("keydown", (e) => {

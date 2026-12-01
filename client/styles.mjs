@@ -136,11 +136,7 @@ export const FLOAT_STYLE_TEXT = `
 .skc-breadth-check{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}   /* 与配色卡 radio 圆点同款视觉（主人目测 2026-12-01） */
 .skc-breadth-switch[aria-checked="true"] .skc-breadth-check{border-color:var(--skc-accent);background:var(--skc-accent);box-shadow:inset 0 0 0 2px var(--skc-surface)}
 .skc-backup-warnline{margin:0}
-.skc-backup-row{display:flex;align-items:center;gap:12px}
-.skc-backup-textbtn{background:none;border:none;padding:0;color:var(--skc-text);font-size:12px;line-height:18px;cursor:pointer}
-.skc-backup-textbtn:hover{color:var(--skc-accent)}
-.skc-backup-textbtn:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px;border-radius:3px}
-.skc-warn-dot{flex:none;width:7px;height:7px;border-radius:999px;background:var(--skc-warn);margin-left:auto}
+.skc-backup-sec .skc-setting-footnote{margin:0}
 .skc-spacer{flex:1}
 .skc-body{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
 .skc-layer{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
@@ -344,7 +340,7 @@ export const FLOAT_STYLE_TEXT = `
 .skc-colorsem-row[aria-checked="true"]{border-color:color-mix(in srgb,var(--skc-accent) 62%,transparent);background:color-mix(in srgb,var(--skc-accent) 9%,transparent)}
 .skc-colorsem-row[aria-checked="true"] .skc-colorsem-label{font-weight:600}
 .skc-colorsem-head{display:flex;align-items:center;gap:6px;min-width:0}
-.skc-colorsem-dot{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}
+.skc-colorsem-dot{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);margin-left:auto;transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}
 .skc-colorsem-row[aria-checked="true"] .skc-colorsem-dot{border-color:var(--skc-accent);background:var(--skc-accent);box-shadow:inset 0 0 0 2px var(--skc-surface)}
 .skc-colorsem-label{font-size:12.5px;line-height:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skc-colorsem-sub{font-size:11px;line-height:15px;color:var(--skc-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
