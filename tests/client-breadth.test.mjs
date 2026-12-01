@@ -1,0 +1,132 @@
+/**
+ * header 涨跌家数渲染契约（ADR-0010，实施计划 Task 6/7）。
+ * 覆盖：breadth 可用渲染涨跌行（档位着色）/ 不可用回退原计数文案 / 开关关回退 / 50% 整中性灰 /
+ * emit→render 双闸门端到端（deriveChanged breadth 切片 + structural 门）。
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createDomHarness } from "../tests/helpers/dom-harness.mjs";
+import { createPanel } from "../client/panel.mjs";
+import { createStore } from "../client/store.mjs";
+import { setLang } from "../client/i18n.mjs";
+
+function createStorageStub(seed = {}) {
+  const map = new Map(Object.entries(seed));
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+  };
+}
+
+/** 全局 fetch stub：按前缀路由；返回恢复函数。 */
+function stubFetch(routes) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (path) => {
+    const hit = routes.find(([prefix]) => String(path).startsWith(prefix));
+    if (!hit) throw new Error(`stub-fetch: no route for ${String(path)}`);
+    const payload = await hit[1](String(path));
+    return { ok: true, json: async () => payload };
+  };
+  return () => { globalThis.fetch = real; };
+}
+
+function setupBreadthPanel() {
+  const h = createDomHarness();
+  const host = h.document.createElement("div");
+  h.document.body.append(host);
+  const shadow = host.attachShadow({ mode: "open" });
+  const actions = [];
+  const store = {
+    closePanel: () => actions.push("closePanel"),
+    setCapsuleSymbol: (id) => actions.push(["setCapsuleSymbol", id]),
+    setPrivacy: (v) => actions.push(["setPrivacy", v]),
+    setShowAdd: (v) => actions.push(["setShowAdd", v]),
+    setShowSettings: (v) => actions.push(["setShowSettings", v]),
+    pollQuotes: () => actions.push("pollQuotes"),
+    setQuotaMerge: (v) => actions.push(["setQuotaMerge", v]),
+    setBreadthEnabled: (v) => actions.push(["setBreadthEnabled", v]),
+  };
+  const stubView = () => ({ el: h.document.createElement("div"), update() {}, dispose() {} });
+  const views = { list: stubView(), detail: stubView(), add: stubView(), backup: stubView() };
+  const panel = createPanel({ doc: h.document, win: h.window, store, views });
+  shadow.append(panel.el);
+  const meta = () => panel.el.querySelector(".skc-header-meta");
+  return { h, panel, store, meta, actions };
+}
+
+test("header：breadth 可用渲染涨跌行，占比按档位着色", () => {
+  setLang("zh");                                   // node 默认解析为 en，显式钉 zh
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true, trendColorMode: "red-up" } }, breadth: { up: 10, down: 20, flat: 3, total: 33, upRatio: 30 } });
+    const text = meta().textContent;
+    assert.ok(text.includes("涨 10") && text.includes("跌 20") && text.includes("平 3") && text.includes("上涨占比 30%"));
+    const spans = [...meta().querySelectorAll("span")];
+    assert.ok(spans.some((s) => s.className.includes("skc-csp-red") && s.textContent.startsWith("涨")));
+    assert.ok(spans.some((s) => s.className.includes("skc-csp-green") && s.textContent.startsWith("跌")));
+  } finally { h.cleanup(); }
+});
+
+test("header：breadth 不可用回退原计数文案", () => {
+  setLang("zh");
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [{ id: "cn:sh600519" }], settings: { breadthEnabled: true } }, breadth: null });
+    assert.ok(meta().textContent.includes("1 个自选"));   // app.meta 回退（zh 字典）
+  } finally { h.cleanup(); }
+});
+
+test("header：开关关 → 回退原计数文案；占比 50% 整取中性灰", () => {
+  setLang("zh");
+  const { h, panel, meta } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: false } }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
+    assert.ok(meta().textContent.includes("0 个自选"));   // 开关关 → 原文案（symbols 空）
+    const { h: h2, panel: p2, meta: m2 } = setupBreadthPanel();
+    p2.update({ business: { symbols: [], settings: { breadthEnabled: true } }, breadth: { up: 10, down: 10, flat: 0, total: 20, upRatio: 50 } });
+    const ratioSpan = [...m2().querySelectorAll("span")].find((s) => s.textContent.includes("50%"));
+    assert.ok(ratioSpan && !ratioSpan.className.includes("skc-csp-"));   // 50% 整 → 中性灰（无涨跌类）
+    h2.cleanup();
+  } finally { h.cleanup(); }
+});
+
+test("emit→render 链路：breadth 变化经 deriveChanged emit 并触发 header 重渲染", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;                       // 盘中注入（isMarketActive 读 Date.now）
+  try {
+    const { h, panel, meta } = setupBreadthPanel();
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => ({ breadth: { up: 5, down: 6, flat: 7, total: 18, upRatio: 28, date: "2026-12-01", fetchedAt: 1, source: "sina" }, error: null })],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    const unsub = store.subscribe((s) => panel.update(s));   // main.mjs L142 同款接线
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    const text = meta().textContent;
+    assert.ok(text.includes("涨 5") && text.includes("上涨占比 28%"));   // 双闸门（deriveChanged + structural）闭环
+    unsub();
+    store.dispose();                               // 清轮询定时器（防挂起）
+    restore();
+    h.cleanup();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("设置：开关存在且切换写入 breadthEnabled", () => {
+  const { h, panel, store, actions } = setupBreadthPanel();
+  try {
+    panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
+    const btn = panel.el.querySelector('[data-action="breadth-toggle"]');
+    assert.ok(btn, "开关按钮存在");
+    assert.equal(btn.getAttribute("aria-pressed"), "true");   // 默认开
+    btn.click();
+    assert.ok(actions.some((a) => Array.isArray(a) && a[0] === "setBreadthEnabled" && a[1] === false), "点击写入 breadthEnabled: false");
+  } finally { h.cleanup(); }
+});

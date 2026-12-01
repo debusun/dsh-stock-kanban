@@ -380,6 +380,23 @@ export function createPanel({ doc, win, store, views }) {
   });
   colorsemWrap.append(colorsemTitle, colorsemGroup);
 
+  /* 涨跌家数开关（ADR-0010）：默认开；类名复用既有设置区类；aria 随快照刷新（patchBreadth） */
+  const breadthWrap = doc.createElement("div");
+  breadthWrap.className = "skc-setting-notes";
+  const breadthTitle = doc.createElement("div");
+  breadthTitle.className = "skc-setting-sub";
+  breadthTitle.textContent = t("breadth.enabled");
+  const breadthHint = doc.createElement("div");
+  breadthHint.className = "skc-setting-footnote--weak";
+  breadthHint.textContent = t("breadth.enabled.hint");
+  const breadthBtn = doc.createElement("button");
+  breadthBtn.type = "button";
+  breadthBtn.className = "skc-btn";
+  breadthBtn.dataset.action = "breadth-toggle";
+  breadthBtn.setAttribute("aria-pressed", "true");
+  breadthBtn.addEventListener("click", () => store.setBreadthEnabled(snapshot?.business?.settings?.breadthEnabled !== true));
+  breadthWrap.append(breadthTitle, breadthHint, breadthBtn);
+
   /** 涨跌配色组原位刷新：aria-checked 以快照为准（无乐观更新，写入失败=下一次快照仍旧档自然回滚）；
       静态文案重套 t()（语言实时跟随，骨架静态文案重套惯例同 list.mjs:450） */
   const patchColorsem = (next) => {
@@ -393,6 +410,12 @@ export function createPanel({ doc, win, store, views }) {
       if (subEl) subEl.textContent = t(opt.sub);
     }
     for (const sp of colorsemGroup.querySelectorAll(".skc-colorsem-tag")) sp.textContent = t(sp.dataset.tagKey);
+  };
+  /** 涨跌家数开关原位刷新：aria-pressed/强调类以快照为准（无乐观更新，写入失败=下一次快照自然回滚） */
+  const patchBreadth = (next) => {
+    const on = next?.business?.settings?.breadthEnabled !== false;
+    breadthBtn.setAttribute("aria-pressed", String(on));
+    breadthBtn.classList.toggle("skc-toggle-on", on);
   };
   /* 设置体：备份行组 + 页尾脚注（第四轮 2026-11-10：合并显示额度开关已隐藏，默认合并，不再提供设置项） */
   const settingsBody = doc.createElement("div");
@@ -411,7 +434,7 @@ export function createPanel({ doc, win, store, views }) {
   noteVersion.textContent = VERSION_LABEL; // 构建期注入（client/version.mjs），产品名恒拉丁不参与语言切换
   noteLine.append(noteDelay, noteSep, noteVersion);
   notes.append(noteLine);
-  settingsBody.append(colorsemWrap, views.backup.el, notes);
+  settingsBody.append(colorsemWrap, breadthWrap, views.backup.el, notes);
   settingsLayer.append(settingsHead, settingsBody);
 
   const toast = doc.createElement("div");
@@ -461,9 +484,31 @@ export function createPanel({ doc, win, store, views }) {
     el.dataset.surface = ui.showAdd || ui.showSettings ? "dialog" : ui.view === "detail" ? "detail" : "list";
     el.classList.toggle("skc-panel--slide", open); // S9：打开时带滑入类（动画位于减少动态效果守卫内），关闭时移除
     el.classList.toggle("skc-quote-error", Boolean(quoteMeta?.error)); // 行情异常：头部品牌点转警示红
-    headerMeta.textContent = quoteMeta?.error
-      ? t("app.meta.error")
-      : t("app.meta", { n: business.symbols.length });
+    // 涨跌家数（ADR-0010）：行情错误态优先；breadth 可用且开关开 → 涨跌行替换计数文案；否则回退原计数文案
+    headerMeta.replaceChildren();
+    if (quoteMeta?.error) {
+      headerMeta.textContent = t("app.meta.error");
+    } else if (snapshot?.breadth && business?.settings?.breadthEnabled !== false) {
+      const b = snapshot.breadth;
+      const mode = business?.settings?.trendColorMode;
+      const upCls = mode === "green-up" ? "skc-csp-green" : "skc-csp-red";   // native 按红涨（A股语境）
+      const downCls = mode === "green-up" ? "skc-csp-red" : "skc-csp-green";
+      const ratioCls = b.upRatio > 50 ? upCls : b.upRatio < 50 ? downCls : "";
+      const seg = (cls, key, n) => {
+        const sp = doc.createElement("span");
+        if (cls) sp.className = cls;
+        sp.append(doc.createTextNode(t(key) + " " + n + " · "));
+        return sp;
+      };
+      headerMeta.append(
+        seg(upCls, "breadth.up", b.up),
+        seg(downCls, "breadth.down", b.down),
+        seg("", "breadth.flat", b.flat),
+        (() => { const sp = doc.createElement("span"); if (ratioCls) sp.className = ratioCls; sp.textContent = t("breadth.ratio") + " " + b.upRatio + "%"; return sp; })(),
+      );
+    } else {
+      headerMeta.textContent = t("app.meta", { n: business.symbols.length });
+    }
 
     listLayer.hidden = ui.view === "detail";
     detailLayer.hidden = ui.view !== "detail";
@@ -555,11 +600,13 @@ export function createPanel({ doc, win, store, views }) {
     if (next?.ui?.showSettings) {
       views.backup.update(next);
       patchColorsem(next); // 涨跌配色组：aria 以快照为准（ADR-0009 T7）
+      patchBreadth(next);  // 涨跌家数开关：aria 以快照为准（ADR-0010）
     }
     patchToast(); // toast 轻路径：不依赖 structural（空切片 emit 也能显示/清除）
     const structural = changed === undefined
       || changed.business === true
       || changed.quoteMetaError === true
+      || changed.breadth === true   // ADR-0010：纯 breadth 切片也 render（header 60s 更新闭环）
       || (Array.isArray(changed.ui) ? changed.ui.some((k) => STRUCTURAL_UI_KEYS.includes(k)) : true);
     if (!structural) return; // quotes-only tick：chrome 不重建、placePanel/refreshScrollCues 布局读链不跑
     render();
