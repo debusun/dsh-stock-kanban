@@ -134,7 +134,7 @@ test("设置：开关存在且切换写入 breadthEnabled", () => {
     assert.equal(btn.getAttribute("role"), "checkbox");            // 勾选框语义（v1.3）
     assert.ok(btn.className.includes("skc-breadth-check"));
     assert.equal(btn.getAttribute("aria-checked"), "true");        // 默认开
-    assert.equal(btn.getAttribute("aria-label"), "显示涨跌家数");
+    assert.equal(btn.getAttribute("aria-label"), "显示「沪深」涨跌家数");
     btn.click();
     assert.ok(actions.some((a) => Array.isArray(a) && a[0] === "setBreadthEnabled" && a[1] === false), "点击写入 breadthEnabled: false");
   } finally { h.cleanup(); }
