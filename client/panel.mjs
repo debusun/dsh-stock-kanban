@@ -632,7 +632,7 @@ export function createPanel({ doc, win, store, views }) {
   const isOpen = () => open;
 
   /** chrome 结构键（渲染切片广播 Task 4）：这些 ui 键 / business / quoteMetaError / 全量 才重建 chrome */
-  const STRUCTURAL_UI_KEYS = ["panelOpen", "view", "showAdd", "showSettings", "lastMarket", "capsuleSymbolId", "quotaCapable", "quotaMerge"];
+  const STRUCTURAL_UI_KEYS = ["panelOpen", "view", "showAdd", "showSettings", "lastMarket", "capsuleSymbolId", "quotaCapable", "quotaMerge", "holdingsOnly"];   // holdingsOnly：footer 开关的图标/chip 互切由 render 承担（v1.8 实录：漏键致退出筛选后 chip 卡死）
 
   const update = (next) => {
     if (disposed) return;

@@ -1610,3 +1610,18 @@ test("第 13 轮 · footer 无刷新钮（手动刷新与自动轮询冗余，20
   }
 });
 
+
+test("panel · holdingsOnly 切换：footer 开关图标↔chip 双向恢复（structural 门含 holdingsOnly 回归）", () => {
+  const s = setupPanel();
+  try {
+    const base = { business: { rev: 1, settings: {}, symbols: [] }, quotes: {}, quoteMeta: { fetchedAt: 1, error: null }, providers: null, toast: null };
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: true } });
+    assert.ok(s.panel.el.querySelector(".skc-holdings-chip"), "开态渲染文字 chip");
+    assert.ok(s.panel.el.querySelector(".skc-toggle-chip"), "开态 chip 强调类在位");
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: false }, changed: { quotes: new Set(), business: false, ui: ["holdingsOnly"], quoteMetaError: false, breadth: false } });
+    assert.equal(s.panel.el.querySelector(".skc-holdings-chip"), null, "关态 chip 退役（v1.8 实录修复点）");
+    assert.ok(!s.panel.el.querySelector(".skc-toggle-chip"), "chip 强调类移除");
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: true }, changed: { quotes: new Set(), business: false, ui: ["holdingsOnly"], quoteMetaError: false, breadth: false } });
+    assert.ok(s.panel.el.querySelector(".skc-holdings-chip"), "再开 chip 回归");
+  } finally { s.h.cleanup(); }
+});
