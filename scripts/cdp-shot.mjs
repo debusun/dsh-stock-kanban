@@ -1,16 +1,20 @@
 #!/usr/bin/env node
 // CDP 实拍探针（2026-11-10 retro 收编，取代 /tmp 即兴重写）：开面板 → 列表 / 窄屏 sheet /
-// 详情三轮截图 + 构建指纹探针 + 双层叠渲染哨兵 + console error 计数。
+// 详情 / 设置 / 添加轮截图 + 构建指纹探针 + 双层叠渲染哨兵 + console error 计数。
 //
 // 前置：headless Chrome 已起（CDP 9223，带登录态 profile）。启动纪律（know-how 012/037）：
 //   bash ~/workspace/.tools/bsk/start-headless-chrome.sh   # 一律 run_in_background 起跑，
 //                                                          # 行内 & 会吊挂输出管道（037 同类实录）
 // 用法：
-//   node scripts/cdp-shot.mjs              # 三轮截图到 /tmp/skc-shots/（可用 --out 改）
+//   node scripts/cdp-shot.mjs              # 全轮截图到 /tmp/skc-shots/（可用 --out 改）
 //   node scripts/cdp-shot.mjs --check      # 只做指纹 + 面板状态 + 哨兵，不截图
 //   node scripts/cdp-shot.mjs --down       # 杀 headless chrome（括号 trick 防 pkill 自匹配，
 //                                          #   忘加曾 SIGTERM 自杀——know-how 012）
-// 退出码：0 全绿；1 基建（CDP 不可达/胶囊未挂载）；2 面板未开；3 层泄漏；4 console error；5 bundle 指纹不匹配（页面 ≠ 本地产物）。
+//   node scripts/cdp-shot.mjs --lang en-US # en 语镜重拍：走 <html lang> 镜像通道（写前存原值、
+//                                          #   拍后还原）+ 拍摄前可观测门——setLocaleOverride 只动
+//                                          #   navigator.language，宿主镜像 html lang 时被 resolveLang
+//                                          #   忽略，会拍出 zh 图冒充 en（评审 P2）
+// 退出码：0 全绿；1 基建（CDP 不可达/胶囊未挂载）；2 面板未开；3 层泄漏；4 console error；5 bundle 指纹不匹配（页面 ≠ 本地产物）；6 语镜门失败。
 // 纪律：build/test 等重活前 chrome 进程数必须为 0（headless chrome 曾把整机 load 顶到 45、
 //   npm test 22s→700s、esbuild 卡 D 态）；`--down` 后 `pgrep -c chrome` 复核。
 // 已知边界：合成 pointer 序列在本机不稳 → 开面板走键盘 Enter（capsule keydown handler，
@@ -31,6 +35,8 @@ const args = process.argv.slice(2);
 const outDir = args.includes("--out") ? args[args.indexOf("--out") + 1] : OUT_DEFAULT;
 const checkOnly = args.includes("--check");
 const down = args.includes("--down");
+const langArg = args.includes("--lang") ? args[args.indexOf("--lang") + 1] : null;
+let langPrev = null;
 
 if (down) {
   // 括号 trick：[c]hrome 正则匹配 chrome 字面，但不匹配模式串自身（012 §pkill 自匹配）
@@ -206,6 +212,25 @@ if (!(open.mounted && !open.hidden)) {
 console.log("panel:", JSON.stringify(open));
 if (!(open.mounted && !open.hidden)) { console.error("PANEL_NOT_OPEN"); process.exit(2); }
 
+// ② 语镜（--lang）：写 <html lang>（DSH「设置 → 语言」同款镜像通道，main.mjs langObserver
+//    监听其变更 → setLang → renderAll）。拍摄前可观测门：读回 html.lang === 目标值，
+//    且底栏添加钮 title（t("add.title")）渲染为目标语言形态；门不绿即非零退出，杜绝 zh 冒充 en。
+if (langArg) {
+  const langGate = await evalJS(`(async () => {
+    const docEl = document.documentElement;
+    const prev = docEl.getAttribute("lang");
+    docEl.setAttribute("lang", ${JSON.stringify(langArg)});
+    await new Promise((r) => setTimeout(r, 400)); // MutationObserver → setLang → renderAll
+    const host = document.querySelector('[data-dsh-stock-kanban-float]');
+    const title = host?.shadowRoot?.querySelector('.skc-icon-btn[data-action="add"]')?.title ?? null;
+    const expected = ${JSON.stringify(langArg)}.toLowerCase().startsWith("zh") ? "添加标的" : "Add symbol";
+    return { prev, lang: docEl.getAttribute("lang"), title, expected, ok: docEl.getAttribute("lang") === ${JSON.stringify(langArg)} && title === expected };
+  })()`);
+  console.log("lang-gate:", JSON.stringify(langGate));
+  if (!langGate.ok) { console.error("LANG_GATE_FAIL: html lang 写入未生效或界面未换语（zh 冒充风险）"); process.exit(6); }
+  langPrev = langGate.prev;
+}
+
 // ③ 双层叠渲染哨兵（hidden 击穿类 bug 的直接观测面）：列表视图下详情层必须 display:none
 const layering = await evalJS(`(() => {
   const host = document.querySelector('[data-dsh-stock-kanban-float]');
@@ -253,11 +278,38 @@ if (!checkOnly) {
     })()`);
     await sleep(300);
   }
+  // ⑤ 添加页（第六轮 2026-11-25：对话框 360 + 按代码添加动作行观测面）：
+  //    footer data-action="add" → 对话框可见即拍 → 收起回列表
+  const add = await evalJS(`(() => {
+    const host = document.querySelector('[data-dsh-stock-kanban-float]');
+    const btn = host.shadowRoot.querySelector('.skc-icon-btn[data-action="add"]');
+    if (!btn) return { btn: false };
+    btn.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    const layer = host.shadowRoot.querySelector('.skc-dialog--pinned');
+    return { btn: true, visible: Boolean(layer) && !layer.hidden };
+  })()`);
+  console.log("add:", JSON.stringify(add));
+  if (add.btn && add.visible) {
+    await sleep(400);
+    await shotEl("add", ".skc-panel", 14);
+    await evalJS(`(() => {
+      const host = document.querySelector('[data-dsh-stock-kanban-float]');
+      host.shadowRoot.querySelector('.skc-dialog--pinned .skc-icon-btn')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    })()`);
+    await sleep(300);
+  }
+  // 语镜还原（先于收尾 Escape：不留脏会话态）
+  if (langArg && langPrev !== null) {
+    await evalJS(`document.documentElement.setAttribute("lang", ${JSON.stringify(langPrev)})`);
+    const back = await evalJS("document.documentElement.getAttribute('lang')");
+    console.log("lang-restore:", back);
+  }
   // 收尾：Esc 关面板 + 还原视口（不留脏会话态）
   await evalJS(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }))`);
   await sleep(600);
   await setViewport(1024, 768);
-  // ⑤ 胶囊特写（合并态：sk 行情段 + qw 额度段）：面板关闭后按胶囊矩形裁剪，2x 采样
+  // ⑥ 胶囊特写（合并态：sk 行情段 + qw 额度段）：面板关闭后按胶囊矩形裁剪，2x 采样
   const capRect = await evalJS(`(() => {
     const host = document.querySelector('[data-dsh-stock-kanban-float]');
     const r = host.shadowRoot.querySelector('.skc-capsule')?.getBoundingClientRect();

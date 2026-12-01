@@ -89,10 +89,11 @@ function deriveChanged(prev, next) {
   const quoteMetaError = (prev.quoteMeta?.error ?? null) !== (next.quoteMeta?.error ?? null);
   const providersChanged = prev.providers !== next.providers;
   const toastChanged = prev.toast !== next.toast;
-  if (quotes.size === 0 && !business && ui.length === 0 && !quoteMetaError && !providersChanged && !toastChanged) {
+  const breadthChanged = prev.breadth !== next.breadth;   // ADR-0010：纯 breadth 变化也 emit（header 60s 更新闭环）
+  if (quotes.size === 0 && !business && ui.length === 0 && !quoteMetaError && !providersChanged && !toastChanged && !breadthChanged) {
     return null;
   }
-  return { quotes, business, ui, quoteMetaError };
+  return { quotes, business, ui, quoteMetaError, breadth: breadthChanged };
 }
 
 export function createStore(storage = window.localStorage, { onEvent } = {}) {
@@ -100,6 +101,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
     business: { rev: 0, settings: { privacyMode: false }, symbols: [], driverKind: null, loaded: false },
     quotes: {}, // id → row
     quoteMeta: { fetchedAt: null, error: null },
+    breadth: null, // 涨跌家数快照（ADR-0010；null=从未成功，header 回退原文案）
     ui: loadUi(storage),
     toast: null,
     providers: null,
@@ -182,6 +184,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
   const setPrivacy = (privacyMode) => mutate((rev) => api.setSettings({ privacyMode }, rev));
   // 涨跌语义档（ADR-0009 T7）：mutate 管道自带 rev 冲突刷新与失败 toast.op-failed（复用既有键，不新增）
   const setTrendColorMode = (trendColorMode) => mutate((rev) => api.setSettings({ trendColorMode }, rev));
+  const setBreadthEnabled = (breadthEnabled) => mutate((rev) => api.setSettings({ breadthEnabled }, rev));   // ADR-0010
   const importBackup = (payload) => mutate((rev) => api.importBackup(payload, rev));
 
   /* ------------------------------------------------ 行情轮询 */
@@ -220,6 +223,17 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
     }
   }
 
+  /** 涨跌家数（ADR-0010）：与 quotes 同节拍拉取；门=面板开+cn 活跃+开关开；失败保留旧值（无 stale 标记） */
+  async function pollBreadth() {
+    if (!state.ui.panelOpen) return;
+    if (state.business.settings.breadthEnabled === false) return;
+    // 不设开市闸：host 按交易日冻结/补取，闭市轮询打的是本地缓存（上游零流量）
+    try {
+      const data = await api.breadth();
+      if (data?.breadth) set({ breadth: data.breadth });
+    } catch { /* 失败保留旧值，无 stale 标记 */ }
+  }
+
   /** 轮询间隔（§12.33）：随标的的开休市状态变化（任一市场开市：展开 15 秒 / 收起 30 秒；全部休市：60 秒） */
   function nextPollDelay() {
     const markets = quoteIdsFor(state).map((id) => String(id).split(":")[0]);
@@ -230,6 +244,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
       pollTimer = null;
       if (typeof document !== "undefined" && document.hidden) return; // 隐藏期间停表，恢复可见时由 handleVisibility 重启
       pollQuotes();
+      pollBreadth();
       armPollTimer();
     }, nextPollDelay());
   }
@@ -238,6 +253,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
     if (typeof document !== "undefined" && document.hidden) return; // 隐藏期间不轮询，恢复可见时重启
     armPollTimer();
     pollQuotes(); // 立即拉一次
+    pollBreadth();
   }
 
   /* ------------------------------------------------ UI 动作 */
@@ -305,7 +321,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
 
   return {
     subscribe, getState, dispose,
-    refreshState, mutate, addSymbol, updateSymbol, reorderSymbols, removeSymbol, setPrivacy, setTrendColorMode, importBackup,
+    refreshState, mutate, addSymbol, updateSymbol, reorderSymbols, removeSymbol, setPrivacy, setTrendColorMode, setBreadthEnabled, importBackup,
     pollQuotes, restartPolling, openPanel, closePanel, togglePanel, openDetail, backToList,
     setLastMarket, setHoldingsOnly, setMaVisible, setCapsuleSymbol,
     setQuotaMerge, setQuotaCapable,

@@ -17,14 +17,14 @@ const SYM = {
   name: "贵州茅台", addedAt: "2026-01-01T00:00:00.000Z", sort: 1,
 };
 
-async function startServer({ trust, logger, diag, chain } = {}) {
+async function startServer({ trust, logger, diag, chain, breadth } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "sk-routes-"));
   process.env.DSH_STOCK_KANBAN_FILE = join(dir, "data.json");
   const store = new Store({}, { info() {}, warn() {} });
   await store.init();
   await store.addSymbol(SYM);
   const quotes = createQuoteService({ chain: createChain({}) });
-  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag });
+  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
   const server = http.createServer((req, res) => {
     const route = routes.find((r) => r.path === (req.url ?? "").split("?")[0]);
     if (!route) { res.writeHead(404); res.end("not found"); return; }
@@ -224,6 +224,18 @@ test("路由：/health 不含业务数据", async () => {
   } finally { t.close(); }
 });
 
+/* ---------------- 涨跌家数路由（ADR-0010） ---------------- */
+
+test("breadth 路由：注册且应答缓存命中（不触网）", async () => {
+  const t = await startServer({ breadth: { get: async () => ({ breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2026-12-01", fetchedAt: 1, source: "push2" }, error: null }), health: () => ({}) } });
+  try {
+    const res = await t.j("/stock-kanban/breadth");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.breadth.up, 1);
+    assert.equal(res.body.error, null);
+  } finally { t.close(); }
+});
+
 /* ---------------- 涨跌语义档位（ADR-0009，实施计划 T2） ---------------- */
 
 test("路由：state 载荷携带 trendColorMode；settings POST 生效 rev 自增；非法值回默认", async () => {
@@ -289,7 +301,7 @@ test("路由：reorder 200 重编号 / 422 非排列与非法市场 / ifRev 冲�
   } finally { t.close(); }
 });
 
-/* ---------------- 官方信任检查（connection.requestRejection 守卫式委派，2026-11-12） ---------------- */
+/* ---------------- 官方信任检查（两代兼容：0.2.2 委派 / 0.2.3 回落，issue #1，2026-12-01） ---------------- */
 
 /** 挂上指定 connection mock 的信任围栏后启动同一套路由 */
 function trustServer(conn, logger) {
@@ -320,17 +332,54 @@ test("路由：信任检查放行 → 业务照常；写路由仍受同源校验
   } finally { t.close(); restore(); }
 });
 
-test("路由：connection 服务缺席 → fail-closed 403，warn 只发一次", async () => {
+test("路由：requestRejection 缺席（0.2.3 形态，issue #1）→ 回落回环+同源，不再 fail-closed", async () => {
   const warns = [];
   const t = await trustServer(undefined, { warn: (m) => warns.push(String(m)) });
   try {
-    const r1 = await t.j("/stock-kanban/state");
-    const r2 = await t.j("/stock-kanban/health");
-    assert.equal(r1.status, 403);
-    assert.equal(r2.status, 403);
-    assert.equal(r1.body.error, "untrusted");
+    // 回环 Host（127.0.0.1）+ 无跨站迹象 → 放行：本机健康检查与读取照常
+    const ok = await t.j("/stock-kanban/state");
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.rev, 1);
+    assert.equal((await t.j("/stock-kanban/health")).status, 200);
+    // 模式切换 warn 只发一次（不再刷屏 route.reject）
     assert.equal(warns.length, 1);
-    assert.match(warns[0], /fail-closed/);
+    assert.match(warns[0], /回落/);
+    // 跨站请求 → 403（DNS rebinding / CSRF 防线保留）
+    const cross = await t.j("/stock-kanban/state", { headers: { "sec-fetch-site": "cross-site" } });
+    assert.equal(cross.status, 403);
+    assert.equal(cross.body.error, "untrusted");
+    // 非回环 Host：无同源迹象的裸客户端 → 放行（与 0.2.2 本地 curl 健康检查同一 norm；
+    // 0.2.3 上框架 api-request-trust 已先行把关，插件层不重复拦截运维面）
+    const raw = await new Promise((resolve) => {
+      const req = http.get({ host: "127.0.0.1", port: new URL(t.base).port, path: "/stock-kanban/state", headers: { host: "evil.example" } }, (res) => {
+        let body = "";
+        res.on("data", (c) => { body += c; });
+        res.on("end", () => resolve({ status: res.statusCode, body }));
+      });
+      req.on("error", () => resolve({ status: 0, body: "" }));
+    });
+    assert.equal(raw.status, 200, "无同源迹象的裸客户端放行（运维 norm）");
+    // trustedHosts 远程部署姿态：同源（Origin == Host）的非回环请求 → 放行（框架已先行把关）
+    const trusted = await new Promise((resolve) => {
+      const req = http.get({ host: "127.0.0.1", port: new URL(t.base).port, path: "/stock-kanban/state", headers: { host: "ob-harness.online", origin: "https://ob-harness.online", "sec-fetch-site": "same-origin" } }, (res) => {
+        let body = "";
+        res.on("data", (c) => { body += c; });
+        res.on("end", () => resolve({ status: res.statusCode, body }));
+      });
+      req.on("error", () => resolve({ status: 0, body: "" }));
+    });
+    assert.equal(trusted.status, 200, "同源非回环（trustedHosts 姿态）放行");
+    // 非回环 Host + 跨站 → 403（浏览器侧攻击面：rebinding/CSRF 防线保留）
+    const rebound = await new Promise((resolve) => {
+      const req = http.get({ host: "127.0.0.1", port: new URL(t.base).port, path: "/stock-kanban/state", headers: { host: "evil.example", origin: "https://evil.example", "sec-fetch-site": "cross-site" } }, (res) => {
+        let body = "";
+        res.on("data", (c) => { body += c; });
+        res.on("end", () => resolve({ status: res.statusCode, body }));
+      });
+      req.on("error", () => resolve({ status: 0, body: "" }));
+    });
+    assert.equal(rebound.status, 403);
+    assert.match(rebound.body, /untrusted/);
   } finally { t.close(); }
 });
 
@@ -531,4 +580,19 @@ test("K线量纲锚定：快照不可用 → 启发式原值兜底（锚失败�
     globalThis.fetch = orig;
     t.close();
   }
+});
+
+test("breadthEnabled：默认随 state 透出；settings POST 白名单放行且 /state 下发", async () => {
+  const t = await startServer();
+  try {
+    const s0 = await t.j("/stock-kanban/state");
+    assert.equal(s0.status, 200);
+    assert.equal(s0.body.settings.breadthEnabled, true);   // 默认开随载荷透出
+    const revBefore = s0.body.rev;
+    const set = await t.j("/stock-kanban/settings", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: revBefore, breadthEnabled: false }) });
+    assert.equal(set.status, 200);
+    assert.equal(set.body.settings.breadthEnabled, false); // 白名单放行
+    const s1 = await t.j("/stock-kanban/state");
+    assert.equal(s1.body.settings.breadthEnabled, false);  // statePayload 下发
+  } finally { t.close(); }
 });

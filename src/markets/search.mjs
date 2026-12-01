@@ -200,9 +200,13 @@ function okxJsonInstruments() {
 async function searchCrypto(needle) {
   const q = needle.trim().toUpperCase();
   const raw = needle.trim();
+  // 交易对全码（如 BTC-USDT，直连区占位格式）剥掉报价后缀按 base 匹配——
+  // 否则 "BTC".includes("BTC-USDT") 恒 false，粘贴全码永远搜不到（2026-11-25 Task 1）。
+  const pair = /^([A-Z0-9]{1,20})-[A-Z0-9]{1,20}$/.exec(q);
+  const baseQ = pair ? pair[1] : q;
   const rows = [];
   for (const [symbol, name] of COMMON_COINS) {
-    if (symbol.includes(q) || name.includes(raw)) {
+    if (symbol.includes(baseQ) || name.includes(raw)) {
       rows.push({ code: symbol + "-USDT", name: name + " " + symbol + " · USDT 对", market: "crypto", kind: "coin", source: "local" });
     }
   }
@@ -210,7 +214,7 @@ async function searchCrypto(needle) {
   try {
     const list = await loadInstruments();
     for (const i of list) {
-      if (!i.base.includes(q)) continue;
+      if (!i.base.includes(baseQ)) continue;
       rows.push({ code: i.instId, name: i.base + " · OKX 现货 USDT 对", market: "crypto", kind: "coin", source: "okx" });
       if (rows.length >= MAX_ROWS) break;
     }
@@ -366,6 +370,10 @@ export async function resolveDirect(market, code, { chain } = {}) {
   if (!chain) throw new Error("chain-required: resolveDirect(market, code, { chain })——校验链已收拢 chain.mjs（ADR-0007）");
   const normalized = normalizeInputCode(market, code);
   if (!normalized) return { ok: false, error: "invalid-format" };
+  // 添加校验两类拒收（2026-11-25 Task 2）：与搜索侧门禁同口径，身份模型不可表达的代码格式对也不收——
+  // 港股人民币柜台（8xxxx）报价 CNY 与身份模型 HKD 不符；美股点号类别股（BRK.B）报价链按点号切分会取错标的。
+  if (market === "hk" && isHkRmbCounter(normalized)) return { ok: false, error: "invalid-format" };
+  if (market === "us" && normalized.includes(".")) return { ok: false, error: "invalid-format" };
   const identity = makeIdentity(market, normalized);
   if (!identity) return { ok: false, error: "invalid-format" };
   const indexEntry = indexOfCode(market, normalized);

@@ -2,7 +2,7 @@
  * 第三轮排版回归（2026-11-10，docs/ui-redesign.md §8）：
  *   - 面板 360px 宽（第四轮）；字号阶梯无 10px；图表轴字号 ≥ 11 且宽度可注入；
  *   - 对话框打开时面板切到流内模式（skc-panel--dialog），上升沿才触发搜索框聚焦；
- *   - 添加对话框：未搜索的教学空态 / 无匹配的恢复路径 / 直连代码的内联错误与重复提示；
+ *   - 添加对话框：未搜索的教学空态 / 无匹配的恢复路径 / 按代码添加动作行（常驻直连区块与内联错误已退役，2026-11-25 第 17 轮）；
  *   - 搜索竞态：慢响应不覆盖最新结果；
  *   - 客户端 store：重复添加不误报「数据已被其他页面更新」，版本冲突仍走刷新 + 提示；
  *   - 列表行具备 role=button；新增文案 key zh/en 双侧存在。
@@ -68,12 +68,11 @@ const fire = (h, input, value) => {
   input.dispatchEvent(new h.window.Event("input", { bubbles: true }));
 };
 
-test("styles · 面板宽：一级 360px、二级（详情/添加/设置）按 data-surface 展开 420px；字号阶梯无 10px；对话框流内模式规则在位", () => {
+test("styles · 面板宽：一级/对话框（添加+设置）360px、详情 420px；字号阶梯无 10px；对话框流内模式规则在位", () => {
   const s = FLOAT_STYLE_TEXT;
   assert.ok(s.includes("width:min(var(--skc-panel-w),calc(100vw - 16px))"), "面板宽由表面变量决定（视口收窄）");
-  assert.ok(s.includes("--skc-panel-w:360px"), "一级列表 360px（第四轮）");
-  assert.ok(s.includes('.skc-panel[data-surface="dialog"]') && s.includes('.skc-panel[data-surface="detail"]'), "二级表面选择器在位");
-  assert.ok(s.includes("--skc-panel-w:420px"), "二级视图展开 420px（第五轮）");
+  assert.ok(s.includes('.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}'), "对话框表面收回 360px 与一级列表一致（第六轮 2026-11-25）");
+  assert.ok(s.includes('.skc-panel[data-surface="detail"]{--skc-panel-w:420px}'), "详情表面保持 420px（第五轮：图表与 hero 按其排版）");
   assert.equal(/font-size:\s*10(\.5)?px/.test(s), false, "字号阶梯无 10px（辅助文案不小于 11px）");
   assert.ok(s.includes(".skc-panel--dialog > .skc-header"), "对话框模式隐藏面板头");
   assert.ok(s.includes(".skc-dialog-layer{display:flex"), "对话框层为流内布局");
@@ -136,30 +135,99 @@ test("add · 未搜索给教学示例；无匹配给恢复路径并回显关键�
   }
 });
 
-test("add · 直连代码：校验失败与重复以内联错误呈现，输入即清除", async () => {
+test("add · 按代码添加动作行：无匹配即出现（600519 → sh600519），点击走 addSymbol + toast.added", async () => {
   const g = withGlobals(async () => okJson({ rows: [], error: null }));
   let add = null;
   try {
-    const responses = [
-      { ok: false, error: { status: 422, body: { error: "invalid-identity" } } },
-      { ok: false, error: { status: 409, body: { error: "duplicate" } } },
-    ];
-    const store = { addSymbol: async () => responses.shift(), setToast() {}, setShowAdd() {} };
+    const calls = [];
+    const toasts = [];
+    const store = {
+      addSymbol: async (...args) => { calls.push(args); return { ok: true, result: { symbol: { name: "贵州茅台" } } }; },
+      setToast: (msg) => toasts.push(msg),
+      setShowAdd() {},
+    };
     add = createAdd({ store });
     add.update(SNAP());
-    const direct = add.el.querySelector('input[data-field="direct"]');
-    const btn = add.el.querySelector(".skc-direct .skc-btn");
-    fire(g.h, direct, "xx");
-    btn.click();
+    const input = add.el.querySelector('input[data-field="query"]');
+    fire(g.h, input, "600519");
+    input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "无匹配 + 代码可归一化 → 动作行在");
+    assert.equal(action.getAttribute("aria-label"), t("add.direct-add", { code: "sh600519" }), "aria 标签带归一化代码");
+    assert.ok(action.textContent.includes("sh600519"), "行内展示归一化代码");
+    action.click();
     await sleep(10);
-    const first = add.el.querySelector(".skc-direct .skc-error");
-    assert.ok(first, "422 → 内联错误（不只靠底部 toast）");
-    assert.equal(first.textContent, t("add.not-found", { e: tErr("invalid-identity") }), "错误文案说明问题与恢复");
-    fire(g.h, direct, "xxy");
-    assert.equal(add.el.querySelector(".skc-direct .skc-error"), null, "输入即清除内联错误");
-    btn.click();
+    assert.deepEqual(calls[0], ["cn", "sh600519", null], "点击走 addSymbol(market, code, null)");
+    assert.ok(toasts.includes(t("toast.added", { name: "贵州茅台" })), "成功 toast 报行情名");
+  } finally {
+    add?.dispose();
+    g.restore();
+  }
+});
+
+test("add · 动作行失败反馈统一 toast：409 duplicate，直连内联错误机制退役", async () => {
+  const g = withGlobals(async () => okJson({ rows: [], error: null }));
+  let add = null;
+  try {
+    const toasts = [];
+    const store = {
+      addSymbol: async () => ({ ok: false, error: { status: 409, body: { error: "duplicate" } } }),
+      setToast: (msg) => toasts.push(msg),
+      setShowAdd() {},
+    };
+    add = createAdd({ store });
+    add.update(SNAP());
+    const input = add.el.querySelector('input[data-field="query"]');
+    fire(g.h, input, "600519");
+    input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "无匹配 → 动作行在");
+    action.click();
     await sleep(10);
-    assert.equal(add.el.querySelector(".skc-direct .skc-error").textContent, t("toast.duplicate"), "409 duplicate → 明确提示");
+    assert.ok(toasts.includes(t("toast.duplicate")), "409 → toast.duplicate");
+    assert.equal(add.el.querySelector(".skc-direct"), null, "常驻直连区块已退役");
+    assert.equal(add.el.querySelector('input[data-field="direct"]'), null, "直连输入框已退役");
+  } finally {
+    add?.dispose();
+    g.restore();
+  }
+});
+
+test("add · 动作行门控：教学空态/结果行存在/归一化失败不出；搜索失败仍出（R1 两态钉）", async () => {
+  const row = { id: "cn:sh600519", market: "cn", code: "sh600519", name: "贵州茅台", kind: "stock", source: "pool" };
+  const responses = [
+    okJson({ rows: [row], error: null }), // 600519 → 结果行存在
+    okJson({ rows: [], error: null }), // zzz → 无匹配
+    okJson({ rows: [], error: "smartbox-unavailable" }), // 失败态
+  ];
+  let seq = 0;
+  const g = withGlobals(async () => responses[seq++] ?? okJson({ rows: [], error: null }));
+  let add = null;
+  try {
+    const store = { addSymbol: async () => ({ ok: true, result: { symbol: { name: "x" } } }), setToast() {}, setShowAdd() {} };
+    add = createAdd({ store });
+    add.update(SNAP());
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "教学空态（未搜索）不出动作行");
+    const input = add.el.querySelector('input[data-field="query"]');
+    const enter = () => input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    fire(g.h, input, "600519");
+    enter();
+    await sleep(20);
+    assert.ok(add.el.querySelector('.skc-add-row:not([data-id="direct-add"])'), "结果行渲染");
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "结果行存在时不出动作行");
+    fire(g.h, input, "zzz");
+    enter();
+    await sleep(20);
+    assert.equal(add.el.querySelector('.skc-add-row[data-id="direct-add"]'), null, "归一化失败（zzz）不出动作行");
+    assert.equal(add.el.querySelector(".skc-guide").textContent, t("add.no-match", { q: "zzz" }), "无匹配文案改写后仍回显关键词");
+    fire(g.h, input, "600519");
+    enter();
+    await sleep(20);
+    const action = add.el.querySelector('.skc-add-row[data-id="direct-add"]');
+    assert.ok(action, "搜索失败 + 零结果 → 动作行在（R1 两态钉）");
+    assert.ok(add.el.querySelector(".skc-error"), "statusEl 呈现搜索失败文案");
   } finally {
     add?.dispose();
     g.restore();
@@ -390,7 +458,7 @@ test("icons · settings 为齿轮（6 齿外轮廓 path + 中心孔 circle；第
   }
 });
 
-test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：额度在线也无开关，设置仅余备份与说明", () => {
+test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：额度在线也无开关，设置仅余三段分区与备份", () => {
   const g = withGlobals(async () => okJson({}));
   let panel = null;
   try {
@@ -421,7 +489,8 @@ test("panel · 设置不渲染合并显示额度开关（第四轮隐藏）：�
     const settings = panel.el.querySelector(".skc-dialog--settings");
     assert.ok(settings, "设置对话框在位");
     assert.ok(settings.querySelector(".skc-backup"), "备份区在位");
-    assert.ok(settings.querySelector(".skc-setting-notes"), "页尾说明在位");
+    assert.equal(settings.querySelector(".skc-setting-notes"), null, "免费源脚注已退役（主人拍板 2026-12-01）");
+    assert.ok(settings.querySelector(".skc-setting-version"), "版本号在标题右侧");
     assert.equal(settings.querySelectorAll(".skc-setting-row").length, 0, "行式开关行已退役");
   } finally {
     panel?.dispose();
@@ -456,9 +525,9 @@ test("panel · 表面 data-surface 随视图切换：列表 / 详情 / 添加 / 
     panel.update(SNAP({ ui: { ...base, view: "detail", detailId: "s1", showAdd: false, showSettings: false } }));
     assert.equal(panel.el.dataset.surface, "detail", "详情 → 二级表面（420）");
     panel.update(SNAP({ ui: { ...base, view: "list", showAdd: true, showSettings: false } }));
-    assert.equal(panel.el.dataset.surface, "dialog", "添加对话框 → 二级表面（420）");
+    assert.equal(panel.el.dataset.surface, "dialog", "添加对话框 → dialog 表面（360）");
     panel.update(SNAP({ ui: { ...base, view: "list", showAdd: false, showSettings: true } }));
-    assert.equal(panel.el.dataset.surface, "dialog", "设置对话框 → 二级表面（420）");
+    assert.equal(panel.el.dataset.surface, "dialog", "设置对话框 → dialog 表面（360）");
   } finally {
     panel?.dispose();
     g.restore();

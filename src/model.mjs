@@ -91,7 +91,7 @@ export function normalizeTrendColorMode(v) {
 
 /** 默认全局 */
 export function defaultGlobal() {
-  return { rev: 0, settings: { privacyMode: false, trendColorMode: "red-up" }, updatedAt: new Date(0).toISOString() };
+  return { rev: 0, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, updatedAt: new Date(0).toISOString() };
 }
 
 /** 规范化 global（读取/导入边界）。非法回退默认；rev 必须非负整数 */
@@ -101,7 +101,8 @@ export function normalizeGlobal(raw) {
   const rev = typeof raw.rev === "number" && Number.isSafeInteger(raw.rev) && raw.rev >= 0 ? raw.rev : base.rev;
   const privacyMode = raw.settings?.privacyMode === true;
   const trendColorMode = normalizeTrendColorMode(raw.settings?.trendColorMode);
-  return { rev, settings: { privacyMode, trendColorMode }, updatedAt: isoOrNull(raw.updatedAt) ?? base.updatedAt };
+  const breadthEnabled = raw.settings?.breadthEnabled !== false;   // 缺省即开，仅显式 false 关（ADR-0010）
+  return { rev, settings: { privacyMode, trendColorMode, breadthEnabled }, updatedAt: isoOrNull(raw.updatedAt) ?? base.updatedAt };
 }
 
 /**
@@ -211,7 +212,7 @@ export function buildExportPayload(global, symbolsById) {
     kind: BACKUP_KIND,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
-    settings: { privacyMode: global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(global.settings.trendColorMode) },
+    settings: { privacyMode: global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(global.settings.trendColorMode), breadthEnabled: global.settings.breadthEnabled === true },
     symbols: Object.values(symbolsById).map((s) => ({ ...s })),
   };
 }
@@ -227,7 +228,7 @@ export function parseImportPayload(raw) {
   if (raw.kind !== BACKUP_KIND) return { ok: false, error: "wrong-kind" };
   if (raw.schemaVersion !== BACKUP_SCHEMA_VERSION) return { ok: false, error: "unsupported-schema-version" };
   if (!Array.isArray(raw.symbols)) return { ok: false, error: "symbols-not-array" };
-  const settings = { privacyMode: raw.settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(raw.settings?.trendColorMode) };
+  const settings = { privacyMode: raw.settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(raw.settings?.trendColorMode), breadthEnabled: raw.settings?.breadthEnabled !== false };
   const symbols = [];
   let rejected = 0;
   const seen = new Set();

@@ -128,7 +128,6 @@ test("FLOAT_STYLE_TEXT · 涨跌语义三档（ADR-0009 T4）：物理变量、�
   assert.ok(s.includes(".skc-csp-red{"), "预览红类");
   assert.ok(s.includes(".skc-csp-green{"), "预览绿类");
   // 设置组：竖排 radio、≥44px 命中、accent 选中态
-  assert.ok(s.includes(".skc-colorsem-title{"), "组标题");
   assert.ok(s.includes(".skc-colorsem{"), "radiogroup 容器");
   assert.ok(s.includes(".skc-colorsem-row{"), "radio 行");
   assert.ok(/\.skc-colorsem-row\{[^}]*min-height:44px/.test(s), "radio 行 ≥44px 命中区");
@@ -156,6 +155,7 @@ test("字形：股票标记为拉丁 B/S（B26）", () => {
     });
     assert.equal(capsule.el.querySelector(".skc-mark-buy").textContent, "B", "买入标记为拉丁 B");
     assert.equal(capsule.el.querySelector(".skc-mark-sell").textContent, "S", "卖出标记为拉丁 S");
+    assert.equal(capsule.el.querySelector(".skc-mark-buy").getAttribute("aria-label"), t("badge.buy.aria"), "胶囊 B 标记可读名（评审 P1）");
     assert.ok(FLOAT_STYLE_TEXT.includes(".skc-capsule-mark{font-weight:500}"), "股票标记字重 500（B26 字形）");
   } finally {
     capsule.dispose();
@@ -200,6 +200,8 @@ test("字形：列表买卖徽章为拉丁 B/S（B26）", () => {
     const row = list.el.querySelector(".skc-row");
     assert.equal(row.querySelector(".skc-badge-buy").textContent, "B", "列表买入徽章为 B");
     assert.equal(row.querySelector(".skc-badge-sell").textContent, "S", "列表卖出徽章为 S");
+    assert.equal(row.querySelector(".skc-badge-buy").getAttribute("aria-label"), t("badge.buy.aria"), "B 徽章可读名（触屏/读屏可达，评审 P1）");
+    assert.equal(row.querySelector(".skc-badge-sell").getAttribute("aria-label"), t("badge.sell.aria"), "S 徽章可读名");
   } finally {
     restoreGlobals();
     h.cleanup();
@@ -444,6 +446,21 @@ test("list · holdingsOnly 过滤 + 隐私遮蔽 pnl", () => {
   }
 });
 
+test("list · 空市场 Tab 用市场限定空态，全空用通用空态（评审 P1）", () => {
+  const { h, list, restoreGlobals } = setupList();
+  try {
+    const base = LIST_SNAPSHOT();
+    list.update({ ...base, business: { ...base.business, symbols: [] }, quotes: {} });
+    assert.equal(list.el.querySelector(".skc-empty")?.textContent, t("list.empty.watch"), "全空 → 通用空态");
+    list.update({ ...base, ui: { ...base.ui, lastMarket: "us" }, quotes: { s2: base.quotes.s2 } });
+    assert.equal(list.el.querySelector(".skc-empty")?.textContent, t("list.empty.watch.market"), "cn 有标的而当前市场空 → 市场限定空态");
+  } finally {
+    list.dispose();
+    restoreGlobals();
+    h.cleanup();
+  }
+});
+
 test("list · 展示序 = sort 升序（服务端乱序下发也重排）+ 把手/aria-keyshortcuts + Alt+↑ 走 reorderSymbols", () => {
   const h = createDomHarness();
   const prevGlobals = { document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage };
@@ -571,7 +588,12 @@ test("charts · 涨跌着色走 style 属性 var 引用（ADR-0009 T5：默认 r
     const priceLine = minute.querySelector("polyline");
     assert.match(priceLine.getAttribute("style") ?? "", /stroke:var\(--skc-up\)/, "分时主线 stroke 走 style var(--skc-up)");
     const vol = minute.querySelector("rect");
-    assert.match(vol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*40%,\s*transparent\)/, "分时量柱 fill 走 color-mix 40%");
+    assert.match(vol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*60%,\s*transparent\)/, "分时量柱 fill 走 color-mix 60%（评审 P1 提档）");
+    // 读值锚点（评审 P1 → 主人目验修正）：昨收右端标注保留；末根收盘价 chip 移除（小图压趋势观察）
+    assert.ok([...minute.querySelectorAll("text")].some((x) => x.textContent === "10.10"), "昨收右端标注在位");
+    assert.ok(![...minute.querySelectorAll("text")].some((x) => x.textContent === "10.40"), "末根收盘价 chip 已移除（2026-11-26 主人拍板）");
+    const near = buildMinuteChart({ points: MINUTE_POINTS, prevClose: 10.4 }, { market: "cn", mode: "red-up" });
+    assert.ok([...near.querySelectorAll("text")].some((x) => x.textContent === "10.40"), "昨收标注恒在（不再与 chip 联动抑制）");
 
     // CANDLES 每根 close > open → 全阳线
     const candle = buildCandleChart(CANDLES, { market: "cn", mode: "red-up" });
@@ -581,7 +603,8 @@ test("charts · 涨跌着色走 style 属性 var 引用（ADR-0009 T5：默认 r
     assert.match(body.getAttribute("style") ?? "", /fill:transparent/, "阳线空心 fill transparent");
     assert.match(body.getAttribute("style") ?? "", /stroke:var\(--skc-up\)/, "阳线描边 var");
     const candleVol = [...candle.querySelectorAll("rect")].at(-1);
-    assert.match(candleVol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*35%,\s*transparent\)/, "K线量柱 color-mix 35%");
+    assert.match(candleVol.getAttribute("style") ?? "", /fill:color-mix\(in srgb,\s*var\(--skc-up\)\s*55%,\s*transparent\)/, "K线量柱 color-mix 55%（评审 P1 提档）");
+    assert.ok(![...candle.querySelectorAll("text")].some((x) => x.getAttribute("font-weight") === "600"), "K线收盘价 chip 已移除（2026-11-26 主人拍板）");
 
     // native 档直出物理 var（SVG 无类名分支，评审 P2 语义）
     const nativeCn = buildCandleChart(CANDLES, { market: "cn", mode: "native" });
@@ -603,9 +626,10 @@ test("charts · 分时轴锚定常规时段（§12.34）：A股数据止于 11:0
     const pts = Array.from({ length: 91 }, (_, i) => ({ t: t0 + i * 60, p: 10 + (i % 5) * 0.01, v: 5 }));
     const el = buildMinuteChart({ points: pts, prevClose: null }, { market: "cn", width: 280, height: 190 });
     const texts = [...el.querySelectorAll("text")].map((x) => x.textContent);
-    assert.equal(texts[0], "09:30", "轴首 = 开市时间");
-    assert.equal(texts[texts.length - 1], "15:00", "轴尾 = 收市时间（不随数据止点漂移）");
-    assert.ok(texts.includes("13:00"), "午休边界 13:00 标注");
+    const timeTexts = texts.filter((x) => /^\d{2}:\d{2}$/.test(x)); // 时间标签（读值 chip 用小数点分隔，天然不匹配）
+    assert.equal(timeTexts[0], "09:30", "轴首 = 开市时间");
+    assert.equal(timeTexts[timeTexts.length - 1], "15:00", "轴尾 = 收市时间（不随数据止点漂移）");
+    assert.ok(timeTexts.includes("13:00"), "午休边界 13:00 标注");
     const xs = el.querySelector("polyline").getAttribute("points").split(" ").map((s) => Number(s.split(",")[0]));
     const maxX = Math.max(...xs);
     assert.ok(maxX < 280 * 0.6, `数据止于 11:00 时线未到右缘（max x=${maxX.toFixed(1)}）`);
@@ -628,7 +652,7 @@ test("charts · 分时轴自适应外扩不重叠（§12.34 实拍）：港股�
     }
     const el = buildMinuteChart({ points: pts, prevClose: null }, { market: "hk", width: 280, height: 190 });
     const texts = [...el.querySelectorAll("text")].map((x) => x.textContent);
-    assert.deepEqual(texts, ["09:30", "13:00", "16:08"], "衔接窗起点 16:00 不标注，终点 16:08 标注");
+    assert.deepEqual(texts.filter((x) => /^\d{2}:\d{2}$/.test(x)), ["09:30", "13:00", "16:08"], "衔接窗起点 16:00 不标注，终点 16:08 标注");
   } finally {
     globalThis.document = prevGlobals.document;
     h.cleanup();
@@ -1060,6 +1084,37 @@ test("panel · 设置不渲染合并显示额度开关（第四轮 2026-11-10 �
     });
     assert.equal(panel.el.querySelector('[data-action="quota-merge"]'), null, "额度在线 → 设置内仍无合并开关");
     assert.equal(panel.el.querySelector(".skc-switch"), null, "开关控件已退役");
+  } finally {
+    panel.dispose();
+    h.cleanup();
+  }
+});
+
+test("panel · 持仓开关开态换「持仓」chip——状态第二通道（评审 P1）", () => {
+  const { h, panel } = setupPanel();
+  const base = {
+    panelOpen: true, view: "list", detailId: null, showAdd: false, showSettings: false,
+    lastMarket: "cn", holdingsOnly: false, maVisible: { 5: true, 10: true, 20: true, 60: true },
+    capsuleSymbolId: null,
+  };
+  try {
+    panel.openFrom({ left: 100, top: 200, width: 150, height: 26 });
+    panel.update({
+      business: { rev: 1, settings: { privacyMode: false }, symbols: [] },
+      quoteMeta: { fetchedAt: null, error: null }, toast: null, providers: null,
+      ui: { ...base, holdingsOnly: true },
+    });
+    const btn = panel.el.querySelector('[data-action="holdings"]');
+    assert.equal(btn.getAttribute("aria-pressed"), "true", "开态 aria-pressed=true");
+    assert.ok(btn.querySelector(".skc-holdings-chip")?.textContent.length > 0, "开态渲染「持仓」chip（第二通道）");
+    panel.update({
+      business: { rev: 1, settings: { privacyMode: false }, symbols: [] },
+      quoteMeta: { fetchedAt: null, error: null }, toast: null, providers: null,
+      ui: { ...base, holdingsOnly: false },
+    });
+    assert.equal(btn.getAttribute("aria-pressed"), "false", "关态 aria-pressed=false");
+    assert.equal(btn.querySelector(".skc-holdings-chip"), null, "关态回到 wallet 图标");
+    assert.ok(btn.querySelector("svg"), "关态 svg 图标在位");
   } finally {
     panel.dispose();
     h.cleanup();
@@ -1555,3 +1610,46 @@ test("第 13 轮 · footer 无刷新钮（手动刷新与自动轮询冗余，20
   }
 });
 
+
+test("panel · holdingsOnly 切换：footer 开关图标↔chip 双向恢复（structural 门含 holdingsOnly 回归）", () => {
+  const s = setupPanel();
+  try {
+    const base = { business: { rev: 1, settings: {}, symbols: [] }, quotes: {}, quoteMeta: { fetchedAt: 1, error: null }, providers: null, toast: null };
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: true } });
+    assert.ok(s.panel.el.querySelector(".skc-holdings-chip"), "开态渲染文字 chip");
+    assert.ok(s.panel.el.querySelector(".skc-toggle-chip"), "开态 chip 强调类在位");
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: false }, changed: { quotes: new Set(), business: false, ui: ["holdingsOnly"], quoteMetaError: false, breadth: false } });
+    assert.equal(s.panel.el.querySelector(".skc-holdings-chip"), null, "关态 chip 退役（v1.8 实录修复点）");
+    assert.ok(!s.panel.el.querySelector(".skc-toggle-chip"), "chip 强调类移除");
+    s.panel.update({ ...base, ui: { panelOpen: true, view: "list", lastMarket: "cn", holdingsOnly: true }, changed: { quotes: new Set(), business: false, ui: ["holdingsOnly"], quoteMetaError: false, breadth: false } });
+    assert.ok(s.panel.el.querySelector(".skc-holdings-chip"), "再开 chip 回归");
+  } finally { s.h.cleanup(); }
+});
+
+test("panel · 语言切换零 CJK 残留（en 界面下设置对话框与 header 无中文字符；v1.2/v1.6 漏套实录回归）", () => {
+  setLang("zh");
+  const h = createDomHarness();
+  const host = h.document.createElement("div");
+  h.document.body.append(host);
+  const shadow = host.attachShadow({ mode: "open" });
+  const noop = () => {};
+  const stubView = () => ({ el: h.document.createElement("div"), update() {}, dispose() {} });
+  const store = { closePanel: noop, setCapsuleSymbol: noop, setPrivacy: noop, setShowAdd: noop, setShowSettings: noop, pollQuotes: noop, setQuotaMerge: noop, setBreadthEnabled: noop };
+  const views = { list: stubView(), detail: stubView(), add: stubView(), backup: stubView() };
+  const panel = createPanel({ doc: h.document, win: h.window, store, views });
+  shadow.append(panel.el);
+  try {
+    const snap = { business: { rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [{ id: "cn:sh600519" }] }, quotes: {}, quoteMeta: { fetchedAt: 1, error: null }, breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date()) }, providers: null, toast: null };
+    setLang("en");
+    panel.update({ ...snap, ui: { panelOpen: true, view: "list", showSettings: true, lastMarket: "cn" } });
+    const dialog = panel.el.querySelector(".skc-dialog--settings");
+    assert.ok(dialog, "设置对话框在位");
+    const cjk = /[\u4e00-\u9fff]/;
+    assert.equal(cjk.test(dialog.textContent), false, "设置对话框 en 界面零中文字符（构造期静态文案必须进 patch 重套）");
+    assert.equal(cjk.test(panel.el.querySelector(".skc-header-meta").textContent), false, "header meta en 界面零中文字符");
+  } finally {
+    setLang("zh");
+    panel.dispose();
+    h.cleanup();
+  }
+});

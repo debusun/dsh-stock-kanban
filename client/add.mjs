@@ -1,17 +1,21 @@
 /**
- * 添加标的（vanilla）：先选市场（默认当前 Tab），搜索为主 + 直连代码；
+ * 添加标的（vanilla）：先选市场（默认当前 Tab），搜索框为唯一输入；
  * 搜索失败明确提示；重复添加被拒（409）。输入事件原位更新不重绘，
  * 异步搜索完成后仅整段重绘「状态区 + 结果区」。
  *
- * 结构纪律（2026-11-10 手机软键盘修复）：对话框骨架（头部/市场 Tab/搜索框/直连区）
+ * 结构纪律（2026-11-10 手机软键盘修复）：对话框骨架（头部/市场 Tab/搜索框）
  * 一次构建、永不 replaceChildren。旧实现整段重绘会把聚焦中的输入框一并销毁，移动端
  * 不带用户手势的程序化 focus() 无法唤回软键盘 → 每键一次键盘消失；面板开着时的行情
  * 轮询（15s）同样打断输入。骨架静态化后焦点天然保活，中文 IME 组合输入也不再被
  * 重建打断（回归钉：client-restyle.test.mjs「搜索不重建输入框」节点身份断言）。
  *
+ * 第 17 轮（2026-11-25 主人拍板）：常驻「直接输入代码」区块退役——搜索框唯一输入，
+ * 已搜索、零结果、代码可归一化（normalizeInputCode）时在结果区渲染「按代码添加」
+ * 动作行（skc-add-row[data-id=direct-add]）；失败反馈统一 toast（内联错误机制退役）；
+ * 服务端 /symbols/add 行为不变，搜索结果行与动作行同过行情校验（resolveDirect）。
+ *
  * 第三轮排版（2026-11-10）：
  *   - 未搜索时结果区给出按市场的示例（教学空态），无匹配/失败时同一位置给恢复路径；
- *   - 直连代码的校验失败/重复以内联错误呈现在输入区下方（不只靠底部 toast）；
  *   - 打开时聚焦搜索框（仅精细指针；触屏不主动弹软键盘）；
  *   - 搜索竞态：只采用最新一次请求的结果（慢响应不再覆盖新结果）。
  */
@@ -19,7 +23,7 @@
 import { api } from "./api.mjs";
 import { t, tErr } from "./i18n.mjs";
 import { iconEl } from "./icons.mjs";
-import { MARKETS } from "../src/identity.mjs";
+import { MARKETS, normalizeInputCode } from "../src/identity.mjs";
 
 /** 代码展示与列表一致：去掉 sh/sz/bj/hk 交易所前缀（list.mjs 同口径） */
 const displayCode = (code) => String(code ?? "").replace(/^(sh|sz|bj|hk)/, "");
@@ -43,8 +47,6 @@ export function createAdd({ store }) {
   let searching = false;
   let searchError = null;
   let searchSeq = 0; // 搜索竞态：只采用最新一次请求
-  let directCode = "";
-  let directError = null; // 直连代码的内联错误（重复/校验失败），输入即清除
   let busy = false;
   let debounceTimer = null;
 
@@ -90,46 +92,27 @@ export function createAdd({ store }) {
     }, 300);
   };
 
-  /** 结果行加入：失败呈现由本对话框负责（toast 统一出口，重复给明确提示） */
-  const addResult = async (row) => {
+  /** 添加唯一出口：搜索结果行与「按代码添加」动作行共用；失败反馈统一 toast
+   *  （rev 冲突由 store.mjs mutate 自行刷新 + toast.conflict，此处不再重复提示）。 */
+  const addCode = async (code, knownName) => {
+    if (!code || busy) return;
     busy = true;
     render();
-    const result = await store.addSymbol(row.market, row.code, null);
+    const result = await store.addSymbol(market, code, null);
     busy = false;
     if (disposed) return;
-    if (result.ok) store.setToast(t("toast.added", { name: row.name }));
+    if (result.ok) store.setToast(t("toast.added", { name: knownName ?? result.result?.symbol?.name ?? code }));
     else if (isDuplicate(result)) store.setToast(t("toast.duplicate"));
     else if (!result.conflict) store.setToast(t("toast.op-failed", { e: errText(result.error) }));
     render();
   };
 
-  const addDirect = async () => {
-    const code = directCode.trim();
-    if (!code || busy) return;
-    busy = true;
-    directError = null;
-    render();
-    const result = await store.addSymbol(market, code, null);
-    busy = false;
-    if (disposed) return;
-    if (result.ok) {
-      store.setToast(t("toast.added", { name: result.result?.symbol?.name ?? code }));
-      directCode = "";
-      directInput.value = "";
-    } else if (isDuplicate(result)) {
-      directError = t("toast.duplicate");
-    } else if (result.error?.status === 422) {
-      directError = t("add.not-found", { e: tErr(result.error.body?.error) || t("err.invalid-code") });
-    } else if (!result.conflict) {
-      directError = t("toast.op-failed", { e: errText(result.error) });
-    }
-    render();
-  };
+  const addResult = (row) => addCode(row.code, row.name);
 
   /* ---------------- 静态骨架（一次构建；软键盘/IME 保活的前提） ---------------- */
 
   const el = document.createElement("div");
-  // 钉住头/Tab/输入框/直连区：只有状态区+结果区内滚（2026-11-10 手机实录：整段滚动容器
+  // 钉住头/Tab/搜索框：只有状态区+结果区内滚（2026-11-10 手机实录：整段滚动容器
   // 会让浏览器为聚焦框滚动，市场 Tab 被顶出截半）
   el.className = "skc-dialog skc-dialog--pinned";
   el.setAttribute("role", "dialog");
@@ -145,7 +128,7 @@ export function createAdd({ store }) {
   closeBtn.className = "skc-icon-btn";
   closeBtn.type = "button";
   closeBtn.append(iconEl(document, "close"));
-  closeBtn.setAttribute("aria-label", t("app.collapse"));
+  closeBtn.setAttribute("aria-label", t("app.close")); // 对话框语境是关闭不是收起（评审 P3）
   closeBtn.addEventListener("click", onClose);
   head.append(title, spacer, closeBtn);
 
@@ -191,53 +174,9 @@ export function createAdd({ store }) {
   scrollRegion.className = "skc-dialog-scroll";
   scrollRegion.append(statusEl, resultsEl);
 
-  const direct = document.createElement("div");
-  direct.className = "skc-direct";
-  const directTitle = document.createElement("span");
-  directTitle.className = "skc-section-title";
-  directTitle.textContent = t("add.direct");
-  const directRow = document.createElement("div");
-  directRow.className = "skc-direct-row";
-  const directInput = document.createElement("input");
-  directInput.className = "skc-input";
-  directInput.type = "text";
-  directInput.dataset.field = "direct";
-  directInput.autocomplete = "off";
-  directInput.spellcheck = false;
-  directInput.enterKeyHint = "done";
-  directInput.addEventListener("input", () => {
-    directCode = directInput.value;
-    if (directError) directError = null;
-    paintDirect();
-  });
-  directInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") addDirect();
-  });
-  const validateBtn = document.createElement("button");
-  validateBtn.className = "skc-btn skc-btn-primary";
-  validateBtn.type = "button";
-  validateBtn.textContent = t("add.validate");
-  validateBtn.addEventListener("click", addDirect);
-  directRow.append(directInput, validateBtn);
-  const directHint = document.createElement("div");
-  directHint.className = "skc-hint";
-  direct.append(directTitle, directRow, directHint);
-
-  el.append(head, tabs, queryInput, scrollRegion, direct);
+  el.append(head, tabs, queryInput, scrollRegion);
 
   /* ---------------- 渲染：只更新属性与动态区 ---------------- */
-
-  /** 直连区（输入框旁按钮 + 提示/内联错误）：不触碰输入框 value */
-  const paintDirect = () => {
-    validateBtn.disabled = busy || !directCode.trim();
-    if (directError) {
-      directHint.className = "skc-error";
-      directHint.textContent = directError;
-    } else {
-      directHint.className = "skc-hint";
-      directHint.textContent = t("add.hint");
-    }
-  };
 
   const hintEl = (text) => {
     const node = document.createElement("div");
@@ -311,14 +250,9 @@ export function createAdd({ store }) {
     }
     el.setAttribute("aria-label", t("add.title"));
     title.textContent = t("add.title");
-    closeBtn.setAttribute("aria-label", t("app.collapse"));
-    directTitle.textContent = t("add.direct");
-    validateBtn.textContent = t("add.validate");
+    closeBtn.setAttribute("aria-label", t("app.close"));
     const placeholder = t(`add.search.${market}`);
     if (queryInput.placeholder !== placeholder) queryInput.placeholder = placeholder;
-    const directPlaceholder = t(`add.direct.${market}`);
-    if (directInput.placeholder !== directPlaceholder) directInput.placeholder = directPlaceholder;
-    paintDirect();
 
     // 状态区（整段重建安全：非输入框）
     statusEl.replaceChildren();
@@ -338,6 +272,38 @@ export function createAdd({ store }) {
     if (results && results.length > 0) {
       // 纵深防御：只渲染当前市场的行（服务端已有市场门禁，此处防止回归时串台）
       for (const row of results) if (row.market === market) resultsEl.append(resultRow(row, known));
+    }
+    // 按代码添加动作行（第 17 轮 2026-11-25，常驻直连区块退役后的唯一直连出口）：
+    // 已搜索、零结果、当前 Tab 可归一化时出现；归一化失败维持无匹配文案不误导。
+    const candidate = query.trim() ? normalizeInputCode(market, query.trim()) : null;
+    if (results !== null && !searching && resultsEl.children.length === 0 && candidate) {
+      const isKnown = known.has(`${market}:${candidate}`);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "skc-add-row";
+      btn.dataset.id = "direct-add";
+      btn.disabled = busy || isKnown;
+      btn.setAttribute("aria-label", t("add.direct-add", { code: candidate }));
+      btn.addEventListener("click", () => addCode(candidate, null));
+      const main = document.createElement("span");
+      main.className = "skc-add-main";
+      const name = document.createElement("span");
+      name.className = "skc-add-name";
+      name.textContent = candidate;
+      main.append(name);
+      btn.append(main);
+      if (isKnown) {
+        const badge = document.createElement("span");
+        badge.className = "skc-badge";
+        badge.textContent = t("badge.added");
+        btn.append(badge);
+      } else {
+        const action = document.createElement("span");
+        action.className = "skc-add-action";
+        action.append(iconEl(document, "plus"));
+        btn.append(action);
+      }
+      resultsEl.append(btn);
     }
     if (focusedId != null) {
       [...resultsEl.children].find((node) => node.dataset?.id === focusedId && !node.disabled)?.focus({ preventScroll: true });

@@ -95,9 +95,9 @@ function note(row) {
   }
 }
 
-export function createRoutes({ store, quotes, chain, logger, trust, diag }) {
+export function createRoutes({ store, quotes, chain, logger, trust, diag, breadth } = {}) {
   if (!chain) throw new Error("chain-required: createRoutes({ ..., chain })——添加校验与 K线/分时备源已收拢 chain.mjs（ADR-0007）");
-  deps = { store, quotes, chain, logger: logger ?? console, diag: diag ?? null };
+  deps = { store, quotes, chain, logger: logger ?? console, diag: diag ?? null, breadth };
   /**
    * route.status 日志门（P1-6，2026-11-13）：同 path+status 两分钟内最多一行，重复只计 dropped——
    * 死上游不再刷屏（纪律参考 dsh-market-lens 的 route.status gate，MIT，见 NOTICE）。
@@ -151,6 +151,7 @@ export function createRoutes({ store, quotes, chain, logger, trust, diag }) {
     route(`${PREFIX}/minute`, minuteRoute),
     route(`${PREFIX}/export`, exportRoute),
     route(`${PREFIX}/import`, mutation(importRoute, IMPORT_BODY_MAX, "import")),
+    route(`${PREFIX}/breadth`, breadthRoute),
     route(`${PREFIX}/health`, healthRoute),
     route(`${PREFIX}/diag`, diagRoute),
   ];
@@ -161,7 +162,7 @@ function statePayload() {
   const store = deps.store;
   return {
     rev: store.rev,
-    settings: { privacyMode: store.global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(store.global.settings.trendColorMode) },
+    settings: { privacyMode: store.global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(store.global.settings.trendColorMode), breadthEnabled: store.global.settings.breadthEnabled === true },
     updatedAt: store.global.updatedAt,
     symbols: store.symbols,
     driverKind: store.driverKind,
@@ -264,6 +265,7 @@ async function settingsRoute(body, res) {
   const patch = {};
   if (typeof body.privacyMode === "boolean") patch.privacyMode = body.privacyMode;
   if (typeof body.trendColorMode === "string") patch.trendColorMode = normalizeTrendColorMode(body.trendColorMode); // ADR-0009：非法值 normalize 回默认，不报错（与 privacyMode 强转同风格）
+  if (typeof body.breadthEnabled === "boolean") patch.breadthEnabled = body.breadthEnabled;   // ADR-0010：开关白名单（缺省即开语义在 normalize）
   const result = await deps.store.setSettings(patch);
   sendJson(res, 200, { rev: result.global.rev, settings: result.global.settings });
 }
@@ -521,6 +523,21 @@ async function importRoute(body, res) {
     removed: result.removed,
     rejected: parsed.rejected,
   });
+}
+
+/** 涨跌家数（ADR-0010）：惰性 TTL，失败回退上次成功快照 */
+async function breadthRoute(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    sendJson(res, 405, { error: "method-not-allowed" });
+    return;
+  }
+  try {
+    const result = await deps.breadth.get();
+    sendJson(res, 200, result);
+  } catch (e) {
+    sendJson(res, 500, { error: String(e?.message ?? e) });
+  }
 }
 
 function healthRoute(_req, res) {

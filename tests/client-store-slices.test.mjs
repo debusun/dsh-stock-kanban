@@ -311,3 +311,99 @@ test("setTrendColorMode 失败冒泡 toast.op-failed（mutate 管道，ADR-0009 
     store.dispose();
   }
 });
+
+/* ---------------- 涨跌家数轮询钩子（ADR-0010） ---------------- */
+
+test("pollBreadth：面板开+cn 活跃+开关开才请求", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;                       // 盘中注入（isMarketActive 读 Date.now）
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => ({ breadth: { up: 5, down: 6, flat: 7, total: 18, upRatio: 28, date: "2026-12-01", fetchedAt: 1, source: "sina" }, error: null })],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth.up, 5);
+    store.dispose();                               // 清轮询定时器（否则保活事件循环挂起）
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("pollBreadth：失败保留旧值不显示 stale", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => { throw new Error("boom"); }],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth, null);   // 从未成功过 → null（header 回退原文案）
+    store.dispose();                               // 清轮询定时器
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("pollBreadth：闭市也拉取（host 按交易日门控，客户端不设开市闸）", async () => {
+  const SAT_NOW = Date.parse("2026-12-05T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => SAT_NOW;
+  try {
+    const storage = createStorageStub();
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => ({ breadth: { up: 1, down: 2, flat: 3, total: 6, upRatio: 17, date: "2026-12-04", fetchedAt: 1, source: "sina" }, error: null })],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth.up, 1);   // 闭市仍拉到（host 冻结缓存应答）
+    store.dispose();                               // 清轮询定时器
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("pollBreadth：开关关 → 不发任何 /breadth 请求（上游零流量）", async () => {
+  const OPEN_NOW = Date.parse("2026-12-01T10:00:00+08:00");
+  const realNow = Date.now;
+  Date.now = () => OPEN_NOW;
+  try {
+    const storage = createStorageStub();
+    let breadthHits = 0;
+    const restore = stubFetch([
+      ["/stock-kanban/state", async () => ({ rev: 1, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: false }, symbols: [], driverKind: "json" })],
+      ["/stock-kanban/quotes", async () => ({ rows: {}, providers: [] })],
+      ["/stock-kanban/breadth", async () => { breadthHits++; return { breadth: { up: 5, down: 6, flat: 7, total: 18, upRatio: 28, date: "2026-12-01", fetchedAt: 1, source: "sina" }, error: null }; }],
+    ]);
+    const store = createStore(storage, { onEvent: () => {} });
+    await store.refreshState();                      // settings.breadthEnabled=false
+    store.openPanel();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(store.getState().breadth, null);    // 未取数
+    assert.equal(breadthHits, 0);                    // /breadth 零命中（客户端门早退）
+    store.dispose();
+    restore();
+  } finally {
+    Date.now = realNow;
+  }
+});

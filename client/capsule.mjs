@@ -232,9 +232,11 @@ export function createCapsule({ doc, win, storage, shadow, store, onTogglePanel,
   const markBuy = doc.createElement("span");
   markBuy.className = "skc-capsule-mark skc-mark-buy";
   markBuy.textContent = "B";
+  markBuy.setAttribute("aria-label", t("badge.buy.aria")); // 触屏/读屏可达（评审 P1）
   const markSell = doc.createElement("span");
   markSell.className = "skc-capsule-mark skc-mark-sell";
   markSell.textContent = "S";
+  markSell.setAttribute("aria-label", t("badge.sell.aria"));
   const nameEl = doc.createElement("span");
   nameEl.className = "skc-capsule-name skc-stock-name";
   const priceEl = doc.createElement("span");
@@ -437,7 +439,7 @@ export function createCapsule({ doc, win, storage, shadow, store, onTogglePanel,
     if (paused && (symbol?.buyTarget != null || symbol?.sellTarget != null)) {
       el.title = t("capsule.tip.stale");
     } else {
-      el.removeAttribute("title");
+      el.title = t("capsule.tip.meta", { n: symbols.length });   // header「N 个自选」退役后迁此（主人拍板 2026-12-01：hover 才现，零常驻像素）
     }
     repositionIfResized();
   };

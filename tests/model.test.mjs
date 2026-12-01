@@ -55,7 +55,7 @@ test("global 归一化：非法回退默认", () => {
   assert.equal(normalizeGlobal({ rev: -1 }).rev, 0);
   assert.equal(normalizeGlobal({ rev: 5, settings: { privacyMode: true } }).settings.privacyMode, true);
   assert.equal(normalizeGlobal({ rev: 5, settings: { privacyMode: "yes" } }).settings.privacyMode, false);
-  assert.deepEqual(defaultGlobal().settings, { privacyMode: false, trendColorMode: "red-up" }); // ADR-0009：settings 增加涨跌语义档（T1 新规格）
+  assert.deepEqual(defaultGlobal().settings, { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }); // ADR-0009 涨跌语义档 + ADR-0010 涨跌家数开关（settings 增键）
 });
 
 test("备份导出/导入校验与版本处理（12.1）", () => {
@@ -150,4 +150,17 @@ test("trendColorMode：导出→导入端到端往返 green-up（评审 P1 回�
   const round = parseImportPayload(buildExportPayload(globalState, {}));
   assert.equal(round.ok, true);
   assert.equal(round.settings.trendColorMode, "green-up");
+});
+
+/* ---------------- 涨跌家数设置（ADR-0010） ---------------- */
+
+test("breadthEnabled：默认 true、normalizeGlobal 归一、导出导入往返", () => {
+  const g = normalizeGlobal({ rev: 1, settings: {} });
+  assert.equal(g.settings.breadthEnabled, true);
+  const g2 = normalizeGlobal({ rev: 1, settings: { breadthEnabled: false } });
+  assert.equal(g2.settings.breadthEnabled, false);
+  const payload = buildExportPayload(g2, {});
+  assert.equal(payload.settings.breadthEnabled, false);
+  const parsed = parseImportPayload(payload);
+  assert.equal(parsed.settings.breadthEnabled, false);
 });

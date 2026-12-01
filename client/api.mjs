@@ -34,6 +34,7 @@ export const api = {
   quotes: (ids, full = false) => getJSON(`/stock-kanban/quotes?ids=${encodeURIComponent(ids.join(","))}${full ? "&full=1" : ""}`),
   kline: (id, period) => getJSON(`/stock-kanban/kline?id=${encodeURIComponent(id)}&period=${encodeURIComponent(period)}`),
   minute: (id) => getJSON(`/stock-kanban/minute?id=${encodeURIComponent(id)}`),
+  breadth: () => getJSON("/stock-kanban/breadth"),   // ADR-0010：涨跌家数
   add: (market, code, patch, ifRev) => postJSON("/stock-kanban/symbols/add", { market, code, patch, ifRev }),
   update: (id, patch, ifRev) => postJSON("/stock-kanban/symbols/update", { id, patch, ifRev }),
   reorder: (market, orderedIds, ifRev) => postJSON("/stock-kanban/symbols/reorder", { market, orderedIds, ifRev }),

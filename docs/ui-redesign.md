@@ -591,3 +591,27 @@ P3（产品，需主人决定）
 
 1. **实现（Q1）**：`client/panel.mjs` colorsem 行内 append 次序调整——`skc-colorsem-head` 先于 `skc-colorsem-sub` 落卡（原生卡本就 head 在顶零改动；CSS 不动，column flex 视觉序即 DOM 序）。选中描边/加粗/预览真渲染等既有语义全部不动。
 2. **测试（Q2）**：`tests/client-settings-colorsem.test.mjs` 新增三卡行内次序 deepEqual 钉（head→sub→preview 两卡 + head→preview 原生卡），先红后绿锁定；全量见 verification §12.68。
+
+### 8.21 第 17 轮：添加对话框单输入框归并 + 对话框表面收回 360px（2026-11-25）
+
+主人两张截图圈注两个问题：①「直接输入代码」输入框是否已被上方搜索框完全替代；②添加/设置两个对话框宽度能否与主面板一致。深入分析（上游依赖不对称：美股搜索仅腾讯 smartbox 单源、加密搜索仅 25 币表 + OKX 清单，行情链分别三源/双源；BTC-USDT 全码搜索实测不命中）后 grill 两轮九问定案 + 独立评审代理三轮八项（P1–P8）全闭环：
+
+1. **归并（Q1/Q6/Q7）**：常驻直连区块退役，搜索框唯一输入；无匹配/搜索失败且 `normalizeInputCode` 归一化成功时结果区出「按代码添加」动作行（结果行同款样式，已添加徽章禁点，落焦点归还扫描）；初始教学空态与结果行存在态不出；失败反馈统一 toast（conflict 守卫保留）；Enter 语义不变（只搜索）。服务端 `/symbols/add` 与 `resolveDirect` 行为不变——两条路本就同过行情校验，直连区从来只是"跳过发现"入口。文案随之改写：无匹配「没有找到「{q}」」、失败「搜索暂时不可用：{e}」，恢复语义移交动作行。
+2. **口径补齐（Q2/Q3）**：`searchCrypto` 剥交易对报价后缀按 base 匹配（BTC-USDT 直连占位格式此前恒搜不到）；`resolveDirect` 拒收港柜 8xxxx（CNY 与 HKD 身份模型不符）与美股点号类别股（报价链按点号切分取错标的），与搜索侧门禁同口径，拒收短路不触行情链（chainNever 桩钉死）。
+3. **宽度（Q4）**：`--skc-panel-w` 按表面拆分——`data-surface="dialog"`（添加+设置）收回 360px 与一级列表一致（打开对话框零宽度跳动，ResizeObserver 重锚定的 60px 横移消除）；`data-surface="detail"` 保持 420（图表封顶 400 与 hero 双栏按其排版）。设置页 en 副标 "CN convention"→"CN"（360 下面卡内宽 ~92px 压线裁尾；zh「A股惯例」不动）。
+4. **测试与契约变化**：round3 直连块（内联错误/重复提示）整体改写为动作行契约八断言；styles 面板宽钉改精确串（`.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}` / `[detail]=420px`）；i18n 退役 8 键、改写 2 键、新增 `add.direct-add`（zh/en 对称）；`.skc-direct*` 六条 CSS 规则退役；cdp-shot 新增 ⑤ 添加轮与 `--lang`（html lang 通道 + 可观测门）。GLOSSARY：行情链「直连添加校验」→「添加校验」、报价校验补门禁句、新增「按代码添加」。
+5. **验证**：见 verification §12.70（511/511；zh/en 实拍；动作行真 DOM 探针；favicon 404 宿主噪声定性）。**未发版**（主人拍板先落仓目验）。
+
+### 8.22 第 18 轮：impeccable critique 29/40 → 三簇修（2026-11-26）
+
+`/impeccable critique` 双代理评审（A 设计总监亲读 12 图 + B 探测器/CDP，shadow DOM 不可达如实声明）29/40（Good），钢人辩证裁定：撤销/手动刷新退役**维持**（daily 分母论据留档，主人裁决不重开）、玻璃配方与零动画纪律**驳回立案**（主人钉死/纪律级）、三簇**成立**并经主人选题全做：
+
+1. **P1 触屏知识层**：持仓开关开态由纯 accent 着色改为「持仓」文字 chip（`.skc-toggle-chip` 第二通道，关态回 wallet 图标；aria-pressed 既有）；B/S 触价徽章（列表/胶囊）补 aria 可读名（新键 `badge.buy/sell.aria`，title hover-only 对触屏不可达）；触价徽章首现行内解释（`list.badge-hint` 新键 + localStorage 一次性，`dsh-stock-kanban:badge-hint-seen`）；`app.drag` 死键退役（两字典零渲染实证）；holdings 钮补进语言实时跟随循环（既有遗漏）；空市场 Tab 空态市场限定变体（`list.empty.watch.market`，全空仍通用态）。
+2. **P1 图表读值锚点**：分时/K线末根收盘价 chip（fmtPrice + 表面色 halo `paint-order:stroke`，贴近顶缘自动落线下侧）；昨收虚线右端标注（与末点价 y 距 ≥14px 才画，防重叠）；量柱透明度 40→60 / 35→55 提档。不动极简骨架与零动画纪律。
+3. **P3 zh/en 文案等价簇**：en `add.guide.*` 补名称示例（对齐 zh 双例结构；crypto 教 BTC-USDT 对格式）；en "Time"→"Intraday"；en 句首大写统一（No quote / Cost unset / Add symbols first）；`app.meta` en 补 across browsers（与 zh 机制声明对齐）；quota.merge zh 去英文夹字（「额度」，沿 §8.1「合并显示额度」口径，B37 测试钉同步）；对话框 X 可读名「收起」→`app.close`「关闭」（面板 header 收起语义不变）。
+
+**验证**：verification §12.71（514/514；实拍因机器冻结事故部分完成，视觉目验转主人刷新直看）。
+
+**目验修正（2026-11-26 当日）**：主人刷新直看后拍板——分时/K线**末根收盘价 chip 移除**（小图压趋势观察，评审建议与真实观感冲突，目验裁决优先）；昨收右端标注与量柱提档保留。负向钉入位防回归（charts 文本无 10.40 形态/K线无 600 字重文本）。
+
+**目验修正二（2026-11-28）**：主人目验拍板——B/S 触发行内解释行**移除**（破坏列表密度节奏，且触发时机恰是价值时刻；解释缺口已被配置流程覆盖：徽章触发 ⟹ 设置过目标价 ⟹ 详情表单常驻提示已读）。B/S 知识通道保留三层：详情表单提示（配置点）+ hover title（桌面）+ aria 可读名（读屏）；wallet chip 与其余 P1-1 项不受影响。

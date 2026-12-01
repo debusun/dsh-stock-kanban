@@ -106,8 +106,10 @@ export const FLOAT_STYLE_TEXT = `
    不支持 backdrop-filter 时回落实底——真实半透明毛玻璃（2026-11-10 主人要求复刻） */
 .skc-panel { position:fixed; z-index:2147483000; }
 .skc-panel{--skc-panel-w:360px;width:min(var(--skc-panel-w),calc(100vw - 16px));max-height:calc(100dvh - 24px);display:flex;flex-direction:column;border-radius:10px;border:1px solid var(--skc-hairline);background:var(--skc-surface);background:color-mix(in srgb,var(--skc-base) 86%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 8px 24px rgba(0,0,0,.25);color:var(--skc-text);font:inherit;overflow:hidden}
-/* 二级视图（详情 / 添加 / 设置）：内容需要更宽的空间，宽度动态展开到 420px；视口更窄时仍由 100vw-16 收窄（第五轮 2026-11-10） */
-.skc-panel[data-surface="detail"],.skc-panel[data-surface="dialog"]{--skc-panel-w:420px}
+/* 详情 420px（第五轮 2026-11-10：图表封顶与 hero 双栏按其排版）；对话框（添加/设置）收回 360px 与一级列表一致
+   （第六轮 2026-11-25 主人提议——打开对话框零宽度跳动）；视口更窄时仍由 100vw-16 收窄 */
+.skc-panel[data-surface="detail"]{--skc-panel-w:420px}
+.skc-panel[data-surface="dialog"]{--skc-panel-w:360px}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .skc-panel{background:var(--skc-surface)}
 }
@@ -120,6 +122,26 @@ export const FLOAT_STYLE_TEXT = `
 .skc-title::before{content:"";width:7px;height:7px;border-radius:999px;background:var(--skc-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--skc-accent) 14%,transparent);transition:background .2s var(--skc-ease), box-shadow .2s var(--skc-ease)}
 .skc-quote-error .skc-title::before{background:var(--skc-danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--skc-danger) 16%,transparent)}
 .skc-header-meta{color:var(--skc-text-2);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
+/* 涨跌家数 chip（ADR-0010 v1.2）：不透明地板解耦透底毛玻璃，深浅主题对比可预测；不居中，随标题左侧排布 */
+/* 涨跌家数 chip（ADR-0010 v2.0，critique F1/F4/F5）：不透明 ink 混底与宿主壁纸解耦、hairline 弱边（非交互降档）、
+   position:relative 承载跨交易日零宽角标（is-stale，日期全文在 title） */
+.skc-header-meta.skc-breadth-chip{display:inline-flex;align-items:center;flex:none;overflow:visible;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--skc-hairline);background:color-mix(in srgb,var(--skc-text) 5%,var(--skc-surface));position:relative}
+.skc-breadth-chip.is-stale::after{content:"";position:absolute;top:-2px;right:-2px;width:6px;height:6px;border-radius:999px;background:var(--skc-warn)}
+.skc-sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.skc-breadth-sep{opacity:.55}
+.skc-breadth-sep{opacity:.55}
+/* 设置三段分区（critique 方案 A+C，v1.5）：组标题复用 colorsem-title；整行开关行；备份折叠一行 */
+.skc-breadth-sec,.skc-backup-sec{display:flex;flex-direction:column;gap:5px}
+.skc-breadth-switch{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--skc-hairline);background:var(--skc-surface);cursor:pointer;text-align:left}
+.skc-breadth-switch:hover{border-color:var(--skc-hairline-strong)}
+.skc-breadth-switch[aria-checked="true"]{border-color:color-mix(in srgb,var(--skc-accent) 62%,transparent);background:color-mix(in srgb,var(--skc-accent) 9%,var(--skc-surface))}
+.skc-breadth-switch:focus-visible{outline:2px solid var(--skc-accent);outline-offset:2px}
+.skc-breadth-switch-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.skc-breadth-switch-title{font-size:12.5px;line-height:17px;color:var(--skc-text)}
+.skc-breadth-check{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}   /* 与配色卡 radio 圆点同款视觉（主人目测 2026-12-01） */
+.skc-breadth-switch[aria-checked="true"] .skc-breadth-check{border-color:var(--skc-accent);background:var(--skc-accent);box-shadow:inset 0 0 0 2px var(--skc-surface)}
+.skc-backup-warnline{margin:0}
+.skc-backup-sec .skc-setting-footnote{margin:0}
 .skc-spacer{flex:1}
 .skc-body{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
 .skc-layer{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
@@ -284,6 +306,8 @@ export const FLOAT_STYLE_TEXT = `
 .skc-icon-btn:active{transform:scale(.94)}
 .skc-icon-btn svg{display:block}
 .skc-toggle-on{color:var(--skc-accent)}
+.skc-icon-btn.skc-toggle-chip{width:auto;min-width:26px;padding:0 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--skc-accent) 45%,transparent);background:color-mix(in srgb,var(--skc-accent) 14%,transparent)}
+.skc-holdings-chip{font-size:11px;line-height:16px;font-weight:600}
 .skc-btn:focus-visible,.skc-icon-btn:focus-visible,.skc-tab:focus-visible,.skc-ma-chip:focus-visible,.skc-add-row:focus-visible{outline:2px solid color-mix(in srgb,var(--skc-accent) 55%,transparent);outline-offset:1px}
 .skc-row:focus-visible{outline:2px solid color-mix(in srgb,var(--skc-accent) 55%,transparent);outline-offset:-1px}
 .skc-error{color:var(--skc-danger);font-size:12px;line-height:18px;margin-top:4px;text-wrap:balance}
@@ -311,7 +335,6 @@ export const FLOAT_STYLE_TEXT = `
 /* 涨跌配色组（ADR-0009 三档 radio）：竖排三行、每行内嵌真实预览；选中态 accent，涨跌色只属于预览演示。
    与备份区的分隔复用 .skc-settings-body > * + * 既有 hairline（不设 divider 元素） */
 .skc-colorsem-wrap{display:flex;flex-direction:column;gap:4px}
-.skc-colorsem-title{font-size:11px;line-height:16px;color:var(--skc-text-2);letter-spacing:.02em}
 /* 横排三联卡片（2026-11-16 目验迭代 2）：scheme-picker 条形——等高铺满、预览住卡内 */
 .skc-colorsem{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-items:stretch}
 .skc-colorsem-row{display:flex;flex-direction:column;gap:3px;min-height:44px;padding:7px 8px;border-radius:9px;border:1px solid var(--skc-hairline);background:color-mix(in srgb,var(--skc-surface-deep) 55%,transparent);color:var(--skc-text);cursor:pointer;font:inherit;text-align:left;width:100%;transition:border-color .12s var(--skc-ease), background .12s var(--skc-ease)}
@@ -321,7 +344,7 @@ export const FLOAT_STYLE_TEXT = `
 .skc-colorsem-row[aria-checked="true"]{border-color:color-mix(in srgb,var(--skc-accent) 62%,transparent);background:color-mix(in srgb,var(--skc-accent) 9%,transparent)}
 .skc-colorsem-row[aria-checked="true"] .skc-colorsem-label{font-weight:600}
 .skc-colorsem-head{display:flex;align-items:center;gap:6px;min-width:0}
-.skc-colorsem-dot{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}
+.skc-colorsem-dot{flex:none;width:10px;height:10px;border-radius:999px;border:1.5px solid var(--skc-hairline-strong);background:var(--skc-surface);margin-left:auto;transition:border-color .12s var(--skc-ease), box-shadow .12s var(--skc-ease)}
 .skc-colorsem-row[aria-checked="true"] .skc-colorsem-dot{border-color:var(--skc-accent);background:var(--skc-accent);box-shadow:inset 0 0 0 2px var(--skc-surface)}
 .skc-colorsem-label{font-size:12.5px;line-height:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skc-colorsem-sub{font-size:11px;line-height:15px;color:var(--skc-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -337,7 +360,7 @@ export const FLOAT_STYLE_TEXT = `
 .skc-confirm{border:1px solid color-mix(in srgb,var(--skc-danger) 36%,transparent);background:color-mix(in srgb,var(--skc-danger) 7%,transparent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:18px}
 .skc-confirm--page{margin:10px 0 0} /* §12.58：详情页整幅条（删除）与头排零间距贴合，删除钮边框压条顶——上留 10px 呼吸；下邻报价行自带 margin-top:10px，节奏 10/10 对称 */
 .skc-confirm .skc-hint{font-size:12px;line-height:18px}
-.skc-warn-text{color:var(--skc-warn);font-size:12px;line-height:18px}
+.skc-warn-text{color:color-mix(in srgb,var(--skc-warn) 70%,var(--skc-text));font-size:12px;line-height:18px;font-weight:600} /* 混入正文色 30%：浅色主题下 #E19339/#FFF ≈2.5:1 不达 AA（critique #1），向最大对比锚（正文色）拉近，两主题同向增益 */
 
 /* 对话框（添加/设置）：流内布局——打开时面板只显示对话框（见 .skc-panel--dialog），高度随内容。
    不透明地板（12.8/12.21 教训）：覆盖层盖在自家列表文字上，qw 玻璃配方（86% 单层）会让下层
@@ -362,12 +385,6 @@ export const FLOAT_STYLE_TEXT = `
 .skc-add-name{font-size:13px;line-height:18px;font-weight:600;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skc-add-row .skc-code{flex:none;font-size:12px}
 .skc-add-action{display:inline-flex;align-items:center;flex:none;color:var(--skc-accent)}
-.skc-direct{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--skc-hairline-soft)}
-.skc-direct-row{display:flex;gap:8px;align-items:center}
-.skc-direct-row .skc-input{flex:1 1 auto;min-width:0}
-.skc-direct-row .skc-btn{flex:none;min-width:64px;min-height:34px}
-.skc-direct .skc-error{margin-top:0}
-.skc-direct > .skc-section-title{margin:0}
 
 /* 胶囊标的 picker / toast */
 .skc-capsule-picker{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--skc-text-2);min-width:0;flex:1 1 auto;white-space:nowrap}

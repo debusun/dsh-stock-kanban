@@ -346,7 +346,7 @@ export class Store {
       const prevGlobal = this.#global;
       const nextGlobal = normalizeGlobal({
         ...prevGlobal,
-        settings: { privacyMode: settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(settings?.trendColorMode) },
+        settings: { privacyMode: settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(settings?.trendColorMode), breadthEnabled: settings?.breadthEnabled !== false },
         updatedAt: new Date().toISOString(),
       });
       nextGlobal.rev = prevGlobal.rev + 1;
