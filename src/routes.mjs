@@ -162,7 +162,7 @@ function statePayload() {
   const store = deps.store;
   return {
     rev: store.rev,
-    settings: { privacyMode: store.global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(store.global.settings.trendColorMode) },
+    settings: { privacyMode: store.global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(store.global.settings.trendColorMode), breadthEnabled: store.global.settings.breadthEnabled === true },
     updatedAt: store.global.updatedAt,
     symbols: store.symbols,
     driverKind: store.driverKind,
@@ -265,6 +265,7 @@ async function settingsRoute(body, res) {
   const patch = {};
   if (typeof body.privacyMode === "boolean") patch.privacyMode = body.privacyMode;
   if (typeof body.trendColorMode === "string") patch.trendColorMode = normalizeTrendColorMode(body.trendColorMode); // ADR-0009：非法值 normalize 回默认，不报错（与 privacyMode 强转同风格）
+  if (typeof body.breadthEnabled === "boolean") patch.breadthEnabled = body.breadthEnabled;   // ADR-0010：开关白名单（缺省即开语义在 normalize）
   const result = await deps.store.setSettings(patch);
   sendJson(res, 200, { rev: result.global.rev, settings: result.global.settings });
 }

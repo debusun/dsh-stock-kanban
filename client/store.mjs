@@ -182,6 +182,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
   const setPrivacy = (privacyMode) => mutate((rev) => api.setSettings({ privacyMode }, rev));
   // 涨跌语义档（ADR-0009 T7）：mutate 管道自带 rev 冲突刷新与失败 toast.op-failed（复用既有键，不新增）
   const setTrendColorMode = (trendColorMode) => mutate((rev) => api.setSettings({ trendColorMode }, rev));
+  const setBreadthEnabled = (breadthEnabled) => mutate((rev) => api.setSettings({ breadthEnabled }, rev));   // ADR-0010
   const importBackup = (payload) => mutate((rev) => api.importBackup(payload, rev));
 
   /* ------------------------------------------------ 行情轮询 */

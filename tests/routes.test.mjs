@@ -544,3 +544,18 @@ test("K线量纲锚定：快照不可用 → 启发式原值兜底（锚失败�
     t.close();
   }
 });
+
+test("breadthEnabled：默认随 state 透出；settings POST 白名单放行且 /state 下发", async () => {
+  const t = await startServer();
+  try {
+    const s0 = await t.j("/stock-kanban/state");
+    assert.equal(s0.status, 200);
+    assert.equal(s0.body.settings.breadthEnabled, true);   // 默认开随载荷透出
+    const revBefore = s0.body.rev;
+    const set = await t.j("/stock-kanban/settings", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: revBefore, breadthEnabled: false }) });
+    assert.equal(set.status, 200);
+    assert.equal(set.body.settings.breadthEnabled, false); // 白名单放行
+    const s1 = await t.j("/stock-kanban/state");
+    assert.equal(s1.body.settings.breadthEnabled, false);  // statePayload 下发
+  } finally { t.close(); }
+});
