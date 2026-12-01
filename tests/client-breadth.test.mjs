@@ -161,10 +161,8 @@ test("设置：开关文案语言实时跟随（v1.2 漏套实录回归）", () 
     setLang("en");                                                 // 宿主语言中途切英
     panel.update({ business: { symbols: [], settings: { breadthEnabled: true } }, ui: { showSettings: true } });
     const sec = panel.el.querySelector('[data-action="breadth-toggle"]').closest(".skc-breadth-sec");
-    assert.equal(sec.querySelector(".skc-colorsem-title").textContent, "Breadth");   // 组标题（方案 A）
     assert.equal(sec.querySelector(".skc-breadth-switch-title").textContent, "Show SH/SZ advance/decline counts");
     assert.equal(panel.el.querySelector('[data-action="breadth-toggle"]').getAttribute("aria-label"), "Show SH/SZ advance/decline counts");
-    assert.equal(panel.el.querySelector(".skc-backup-sec .skc-colorsem-title").textContent, "Backup");           // 备份组标题重套（patchBackup）
   } finally { h.cleanup(); }
 });
 

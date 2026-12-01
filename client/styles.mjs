@@ -330,7 +330,6 @@ export const FLOAT_STYLE_TEXT = `
 /* 涨跌配色组（ADR-0009 三档 radio）：竖排三行、每行内嵌真实预览；选中态 accent，涨跌色只属于预览演示。
    与备份区的分隔复用 .skc-settings-body > * + * 既有 hairline（不设 divider 元素） */
 .skc-colorsem-wrap{display:flex;flex-direction:column;gap:4px}
-.skc-colorsem-title{font-size:11px;line-height:16px;color:var(--skc-text-2);letter-spacing:.02em}
 /* 横排三联卡片（2026-11-16 目验迭代 2）：scheme-picker 条形——等高铺满、预览住卡内 */
 .skc-colorsem{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-items:stretch}
 .skc-colorsem-row{display:flex;flex-direction:column;gap:3px;min-height:44px;padding:7px 8px;border-radius:9px;border:1px solid var(--skc-hairline);background:color-mix(in srgb,var(--skc-surface-deep) 55%,transparent);color:var(--skc-text);cursor:pointer;font:inherit;text-align:left;width:100%;transition:border-color .12s var(--skc-ease), background .12s var(--skc-ease)}

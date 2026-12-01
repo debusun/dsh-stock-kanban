@@ -128,7 +128,6 @@ test("FLOAT_STYLE_TEXT · 涨跌语义三档（ADR-0009 T4）：物理变量、�
   assert.ok(s.includes(".skc-csp-red{"), "预览红类");
   assert.ok(s.includes(".skc-csp-green{"), "预览绿类");
   // 设置组：竖排 radio、≥44px 命中、accent 选中态
-  assert.ok(s.includes(".skc-colorsem-title{"), "组标题");
   assert.ok(s.includes(".skc-colorsem{"), "radiogroup 容器");
   assert.ok(s.includes(".skc-colorsem-row{"), "radio 行");
   assert.ok(/\.skc-colorsem-row\{[^}]*min-height:44px/.test(s), "radio 行 ≥44px 命中区");

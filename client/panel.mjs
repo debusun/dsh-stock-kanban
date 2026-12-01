@@ -320,8 +320,6 @@ export function createPanel({ doc, win, store, views }) {
      失败自动复用 toast.op-failed——评审建议 2）；与备份区之间由 .skc-settings-body > * + * 既有 hairline 分隔 */
   const colorsemWrap = doc.createElement("div");
   colorsemWrap.className = "skc-colorsem-wrap";
-  const colorsemTitle = doc.createElement("div");
-  colorsemTitle.className = "skc-colorsem-title";
   const colorsemGroup = doc.createElement("div");
   colorsemGroup.className = "skc-colorsem";
   colorsemGroup.setAttribute("role", "radiogroup");
@@ -387,15 +385,12 @@ export function createPanel({ doc, win, store, views }) {
     colorsemGroup.append(row);
     return { row, opt };
   });
-  colorsemWrap.append(colorsemTitle, colorsemGroup);
+  colorsemWrap.append(colorsemGroup);
 
   /* 涨跌家数开关（ADR-0010）：默认开；类名复用既有设置区类；aria 随快照刷新（patchBreadth） */
-  /* 涨跌家数区（critique 方案 A）：组标题 + 整行可点开关行（min-height 40、真·弱化提示、勾选框钉右） */
+  /* 涨跌家数区（critique 方案 A / v1.8 标题退役）：整行可点开关行（min-height 40、真·弱化提示、勾选框钉右） */
   const breadthWrap = doc.createElement("div");
   breadthWrap.className = "skc-breadth-sec";
-  const breadthSecTitle = doc.createElement("div");
-  breadthSecTitle.className = "skc-colorsem-title";
-  breadthSecTitle.textContent = t("breadth.section");
   const breadthSwitch = doc.createElement("button");
   breadthSwitch.type = "button";
   breadthSwitch.className = "skc-breadth-switch";
@@ -416,21 +411,17 @@ export function createPanel({ doc, win, store, views }) {
   breadthCheck.setAttribute("aria-hidden", "true");   // 勾选视觉由 role=checkbox 的行承担
   breadthSwitch.append(breadthMain, breadthCheck);
   breadthSwitch.addEventListener("click", () => store.setBreadthEnabled(snapshot?.business?.settings?.breadthEnabled !== true));
-  breadthWrap.append(breadthSecTitle, breadthSwitch);
+  breadthWrap.append(breadthSwitch);
 
-  /* 备份区（critique 方案 A 修订，主人拍板 2026-12-01：折叠行文字钮存在感过低——恢复大按钮对的一目了然，保留组标题） */
+  /* 备份区（v1.8 组标题退役）：大按钮对 + 双提示，views.backup 全链不动 */
   const backupWrap = doc.createElement("div");
   backupWrap.className = "skc-backup-sec";
-  const backupSecTitle = doc.createElement("div");
-  backupSecTitle.className = "skc-colorsem-title";
-  backupSecTitle.textContent = t("backup.section");
-  backupWrap.append(backupSecTitle, views.backup.el);
+  backupWrap.append(views.backup.el);
 
   /** 涨跌配色组原位刷新：aria-checked 以快照为准（无乐观更新，写入失败=下一次快照仍旧档自然回滚）；
       静态文案重套 t()（语言实时跟随，骨架静态文案重套惯例同 list.mjs:450） */
   const patchColorsem = (next) => {
     const mode = normalizeTrendColorMode(next?.business?.settings?.trendColorMode);
-    colorsemTitle.textContent = t("colorsem.title");
     colorsemGroup.setAttribute("aria-label", t("colorsem.title"));
     for (const { row, opt } of colorsemRows) {
       const selected = opt.mode === mode;
@@ -445,15 +436,10 @@ export function createPanel({ doc, win, store, views }) {
   /** 涨跌家数开关原位刷新：aria-pressed/强调类以快照为准（无乐观更新，写入失败=下一次快照自然回滚） */
   const patchBreadth = (next) => {
     const on = next?.business?.settings?.breadthEnabled !== false;
-    breadthSecTitle.textContent = t("breadth.section");   // 组标题同样重套（语言实时跟随）
     breadthSwitchTitle.textContent = t("breadth.enabled");
     breadthHint.textContent = t("breadth.enabled.hint");
     breadthSwitch.setAttribute("aria-checked", String(on));
     breadthSwitch.setAttribute("aria-label", t("breadth.enabled"));
-  };
-  /* 备份折叠行文案重套（v1.6：折叠行三元素构造期静态赋值，漏套致中文界面英文实录） */
-  const patchBackup = () => {
-    backupSecTitle.textContent = t("backup.section");
   };
   /* radiogroup 方向键（critique #4）：四向循环切换并聚焦（roving tabindex 由 patchColorsem 维护） */
   colorsemGroup.addEventListener("keydown", (e) => {
@@ -661,7 +647,6 @@ export function createPanel({ doc, win, store, views }) {
       views.backup.update(next);
       patchColorsem(next); // 涨跌配色组：aria 以快照为准（ADR-0009 T7）
       patchBreadth(next);  // 涨跌家数开关：aria 以快照为准（ADR-0010）
-      patchBackup();       // 备份折叠行：文案重套（语言实时跟随）
     }
     patchToast(); // toast 轻路径：不依赖 structural（空切片 emit 也能显示/清除）
     const structural = changed === undefined
