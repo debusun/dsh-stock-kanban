@@ -83,6 +83,8 @@
 | 12.70 | 添加对话框单输入框归并 + 对话框表面 360px（2026-11-25，未发版，独立评审 3 轮 P1–P8 闭环） |
 | 12.71 | 第 18 轮：impeccable critique 三簇修——触屏知识层/图表锚点/文案等价（2026-11-26，未发版；实拍事故入档） |
 | 12.72 | v0.3.15 发版（issue #1 两代兼容适配 + 第 17/18 轮 UI + breadth 随版；提前于 0.2.3 rc） |
+| 12.72（二） | 涨跌家数 header meta（ADR-0010，2026-12-01，未发版；v1.0–v2.0 修订与补章追记同节） |
+| 12.73 | 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1201,3 +1203,11 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **v1.9 修订（2026-12-01 晚，主人拍板「退役」）**：header meta 回退文案「N 个自选 · 跨浏览器共享」退役——计数与 Tab 行四市场计数冗余、「跨浏览器共享」为恒真功能广告（学会跳过即零价值）；header meta 状态机收敛两态（cn+开启+有数据→涨跌行 / 其余→空置；行情异常→app.meta.error 保留）。口径说明迁胶囊 tooltip 常态化（capsule.tip.meta：{n} 个自选 · 数据存 DSH 实例，跨浏览器共享；stale 态仍优先）——信息跟对象走、hover 才现。i18n app.meta 退役（en 侧 count=1 漏删致 parity 红一次，已补）；client-breadth 三处回退断言改「header 空置」。全套 **538/538**；build 158.7 KB 热部署（client-only 刷新生效）。
 - **v2.0 修订（2026-12-01 晚，主人拍板 1/2/4/5，第三轮 /impeccable critique 双代理评审驱动，快照 .impeccable/critique/ 第三轮存档）**：F1【高】跨交易日 `· MM-DD` 撤出文本流 → is-stale 零宽角标（chip position:relative + ::after 6px warn 点右上，日期全文走 chip title）——修「周末/盘前必顶爆 header、关闭钮被覆盖」布局事故（像素实测余量 zh 24px/en 18px < 尾缀 ~44px）；F2 分隔点 aria-hidden + 占比 span 内 skc-sr-only 隐藏指称（新键 breadth.ratio.label，修 P4 去词时误摘的 SR 语义；测试断言同步为「直接文本节点」口径）；F4 chip 底改 color-mix(text 5%, surface)（ink 混色，分组轮廓与壁纸解耦）；F5 边框降档 hairline-strong→hairline（非交互药丸去伪可供性）。清理 en breadth.stale-date 三重定义。评审勘误入档：第三轮派发材料误称 chip 右端有 radio 圆点（实为设置页元素），A 像素核验纠正。全套 **538/538**（净增 1：is-stale 三态钉）；detect 零发现；build 159.5 KB 热部署（client-only 刷新生效）。**未验证**：角标视觉待下个周末/盘前自然发生或主人改系统时钟目验。
 - **v2.0 补章（2026-12-01 晚，第三轮 critique A 挑衅问题 ×2 grill 定案）**：①chip 定位=氛围数据不可点（结案；用户动作链=看 chip→切 Tab 细看；板块分布/历史宽度属独立立项不搭车）；②占比第五 token 保留带色（加速器+令牌联动；50%=多空分界定义，跨线翻色系语义使然；50% 整点中性灰为低频边界折中；去色/净差/退役三替代否决理由入档）。ADR-0010 补章 + GLOSSARY「上涨占比」语义边界已沉淀。纯文档变更零代码，npm test 537/537 复核（文档不含测试面）。
+
+## 12.73 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版）
+
+- **背景**：§12.67 遗留「EM trends2 f56 对美股是否有值」未验证项长期挂起于 EM 不可达；2026-12-02 双出口实测（决策正文单一权威＝data/README「刷新通道出口实录」）确认 Host B（BM 服务器，无代理直连）EM 四域名全绿，为全网唯一可定谳测点。
+- **事件（Host B pull dbe05ed 后）**：`probe-upstreams.mjs --f56` 前置 6 条 trends2 探测全 200（273–1331ms），定谳单发 8000ms abort——判定＝脚本内置 8s 超时对定谳全量拉取不够，**非 EM 不可达**（原文留档 Host B .dsh-research/scratch/，按红线未重试）。同轮：跨机 parity **539/539**（Node v24.20.0，5.7s，与 Host A pre-push 全绿一致）；SZSE 对 Host B 升级为 IP 级临时封禁（curl 首发 exit 52，判读进 data/README 实录）；`query.sse.com.cn` 200；yunhq :32042 稳定 TCP 不可达；Yahoo 双域 Host B ETIMEDOUT（Host A 同日为 429——同一上游可用性与出口强相关的又一实证）。
+- **处置**：probe-upstreams.mjs 定谳单发超时 8s→20s，失败文案改「f56 单发失败挂起，非 EM 不可达」（防误读，本笔 fix(probe)）；§12.67 待 Host B 拉新基线后单发复跑闭环。
+- **未验证（不冒充已验证）**：§12.67 f56 量纲定谳仍未闭环（20s 是否足够待实证）；SZSE IP 封禁解除时点未知（下轮点测先一发试探，仍限一发）。
+- **主人点验回填**：无（诊断通道维护，不涉 UI 与发版）。
