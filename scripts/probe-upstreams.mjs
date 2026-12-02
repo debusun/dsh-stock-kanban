@@ -7,7 +7,7 @@
  *          EM 恢复可达后一键定谳「f56 对美股是否有值」（§12.67 未验证项）。
  *
  * 背景：2026-11-16 美股盘中美股分时整链灭，夜诊手搓 curl 矩阵三次（诊断/镜像域试探/晨检）
- * ——本脚本是那套矩阵的工具化。零依赖、并行、8s 超时、恒 exit 0（红绿看输出）。
+ * ——本脚本是那套矩阵的工具化。零依赖、并行、8s 超时（f56 定谳单发 20s，2026-12-02 Host B 实录：全量拉取 8s 不够）、恒 exit 0（红绿看输出）。
  * 封锁形态备忘：EM push2 双协议 502、push2his 双栈连接后空回应、编号镜像域连 TCP 都建不起来。
  */
 import { resolve4, resolve6 } from "node:dns/promises";
@@ -16,10 +16,10 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 const TIMEOUT = 8000;
 const f56 = process.argv.includes("--f56");
 
-async function hit(url, headers = {}) {
+async function hit(url, headers = {}, timeoutMs = TIMEOUT) {
   const t0 = Date.now();
   try {
-    const res = await fetch(url, { headers: { "user-agent": UA, ...headers }, signal: AbortSignal.timeout(TIMEOUT) });
+    const res = await fetch(url, { headers: { "user-agent": UA, ...headers }, signal: AbortSignal.timeout(timeoutMs) });
     return { status: String(res.status), ms: Date.now() - t0, res };
   } catch (e) {
     return { status: "FAIL " + String(e?.cause?.code ?? e?.message ?? e).slice(0, 30), ms: Date.now() - t0, res: null };
@@ -73,8 +73,8 @@ add("腾讯 fqkline usAAPL.OQ", hit("https://web.ifzq.gtimg.cn/appstock/app/fqkl
 /* f56 定谳（--f56） */
 if (f56) {
   add("EM trends2 f51,f53,f56 定谳", (async () => {
-    const r = await hit(trendsUrl("f51,f53,f56"), { referer: "https://quote.eastmoney.com/" });
-    if (!r.res) return { status: r.status + "（EM 不可达，f56 定谳继续挂起）", ms: r.ms };
+    const r = await hit(trendsUrl("f51,f53,f56"), { referer: "https://quote.eastmoney.com/" }, 20000);
+    if (!r.res) return { status: r.status + "（f56 单发失败挂起，非 EM 不可达）", ms: r.ms };
     const j = await r.res.json();
     const rows2 = Array.isArray(j?.data?.trends) ? j.data.trends : [];
     let nonzero = 0;
