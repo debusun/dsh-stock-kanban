@@ -49,7 +49,7 @@ npm test                                   # provenance 守卫校验 manifest �
 结论与后续：
 
 - SZSE 拦截初见为**客户端指纹级**（curl 200、Node fetch 必挂）；11:2x Host B 复测补充：首轮连打后升级为 **IP 级临时封禁**（curl 首发 exit 52，跨轮持续）——「换网络窗口」对 Node fetch 一腿不可靠，点测矩阵对 SZSE **恒限一发**、严禁连打；同轮补测 `query.sse.com.cn` 200（SH 股票段回落路径可用）、yunhq :32042 稳定 TCP 不可达、跨机测试 parity 539/539（Node v24.20.0）。
-- 行情侧主源（EM）在 Host B 全绿：生成器三处单点改为可选对账/补回落（SZSE 双报表改北交所式可选对账、yunhqEtf 补 EM clist etf 段回落、点测矩阵加 `query.sse.com.cn`）后，Host B 类网络即可完成刷新——**generator v4，择期专门一轮做**（owner 2026-12-02 拍板：先记录，补丁不塞发版）。
+- 行情侧主源（EM）在 Host B 曾全绿（窗口会耗尽：11:2x 全绿 → 11:39 连打十余次后升级封禁，与 SZSE 同型；Host A 同期亦封锁侧）——生成器三处单点改为可选对账/补回落（SZSE 双报表改北交所式可选对账、yunhqEtf 补 EM clist etf 段回落、点测矩阵加 `query.sse.com.cn`）后，Host B 类网络即可完成刷新——**generator v4，择期专门一轮做**（owner 2026-12-02 拍板：先记录，补丁不塞发版）。
 - 落盘时机照旧按节奏条款执行，本实录不改变任何刷新触发条件。
 
 ## 美股与加密货币：为什么没有本地池
