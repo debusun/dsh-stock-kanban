@@ -39,6 +39,19 @@ npm test                                   # provenance 守卫校验 manifest �
 - 备用行情列表源（已验证、未接线）：新浪 Market_Center——sz_a 2905、etf_hq_fund 938 可用；港股 qbgg_hk 需鉴权不可用。东方财富 clist 本机 502 时，深股 / 深 ETF / 港股回落官方清单。
 - 基金号段 sh52 / sh53 / sh55 的 78 只 ETF：身份白名单已放行（`src/identity.mjs`）。
 
+## 刷新通道出口实录（2026-12-02 双机对照）
+
+同日两台机器 dry-run 均 fail-closed（未落盘，零写入自证通过），失败腿互补：
+
+- **Host A（腾讯云服务器出口）**：EM clist 302 封锁；SZSE 报表 curl exit 35（TLS 握手被拒）；yunhq、`query.sse.com.cn`、HKEX、腾讯均通——死在 `fetchSzsePaged(get, 1110)` 无条件腿。
+- **Host B（BM 服务器，无代理直连）**：EM clist 200 全绿；SZSE 对 Node fetch（undici）WAF 指纹必拦（curl 200、Node fetch 180ms 快败 UND_ERR_SOCKET、node:https ECONNRESET、随后连 curl --http1.1 也 exit 52——频率升级型）；yunhq :32042 端口级 TCP 超时——死在 SZSE + ETF 段 `SOURCE_URLS.yunhqEtf` 无回落（股票段有 sseOfficial 回落，ETF 段没有）。
+
+结论与后续：
+
+- SZSE 拦截初见为**客户端指纹级**（curl 200、Node fetch 必挂）；11:2x Host B 复测补充：首轮连打后升级为 **IP 级临时封禁**（curl 首发 exit 52，跨轮持续）——「换网络窗口」对 Node fetch 一腿不可靠，点测矩阵对 SZSE **恒限一发**、严禁连打；同轮补测 `query.sse.com.cn` 200（SH 股票段回落路径可用）、yunhq :32042 稳定 TCP 不可达、跨机测试 parity 539/539（Node v24.20.0）。
+- 行情侧主源（EM）在 Host B 曾全绿（窗口会耗尽：11:2x 全绿 → 11:39 连打十余次后升级封禁，与 SZSE 同型；Host A 同期亦封锁侧）——生成器三处单点改为可选对账/补回落（SZSE 双报表改北交所式可选对账、yunhqEtf 补 EM clist etf 段回落、点测矩阵加 `query.sse.com.cn`）后，Host B 类网络即可完成刷新——**generator v4，择期专门一轮做**（owner 2026-12-02 拍板：先记录，补丁不塞发版）。
+- 落盘时机照旧按节奏条款执行，本实录不改变任何刷新触发条件。
+
 ## 美股与加密货币：为什么没有本地池
 
 - 美股搜索走腾讯 smartbox（行情商自己的搜索接口），列表与行情天然同源；加密货币走 OKX instruments 缓存。三个本地池（A / ETF / HK）是上游历史遗留，美股从未有过池文件——刷新器不刷美股不是遗漏，是该市场不需要池。
