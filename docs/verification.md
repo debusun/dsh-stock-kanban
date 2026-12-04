@@ -85,7 +85,7 @@
 | 12.72 | v0.3.15 发版（issue #1 两代兼容适配 + 第 17/18 轮 UI + breadth 随版；提前于 0.2.3 rc） |
 | 12.72（二） | 涨跌家数 header meta（ADR-0010，2026-12-01，未发版；v1.0–v2.0 修订与补章追记同节） |
 | 12.73 | 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版） |
-| 12.74 | 取数闸抽出 + 涨跌家数逐腿退避（ADR-0007 补章 / ADR-0010 修订 v1.2，2026-12-05，未发版；判据红转绿 + 全量 544/544；活宿主验证待重启） |
+| 12.74 | 取数闸抽出 + 涨跌家数逐腿退避（ADR-0007 补章 / ADR-0010 修订 v1.2，2026-12-05，未发版；判据红转绿 + 全量 544/544；活体验证闭环——push2 502 记账进退避） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1220,6 +1220,6 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **事件**：两笔代码提交——`ee2ea45` refactor(chain) 抽出 `src/fetch-gate.mjs`（chain 对外接口不变；chain / quotes-service / quotes-full-us / quotes-us-chain / search-index / routes / breadth 七套件 88/88，测试一字未改）；`e7d200d` fix(breadth) 两腿经取数闸逐腿退避——判据 1 先红（六拍 push2 全打，actual 6 / expected 4）后转绿（六拍 4 次 + backoffRemainMs>0）。
 - **验证**：全量 544/544（539 + 净增 5：breadth 判据 1/2/3/7、routes `/health` 并列 breadth 账本）；既有「并发合并 calls===8」与 TTL / 闭市补取 / 跨日冻结 / 盘前推导四条一字不改仍绿；资源门禁过、无 headless chrome。纯服务端改动，`lib/client.js` 零 diff、未重建产物。
 - **过程实录**：判据 2 的期望数首写错——以为新浪腿一发即败，实为 sh_a / sz_a 两节点并行、首拍各一发（首轮 3 次上游而非 2 次）；生产代码无误，断言改为「窗内再查零**新增**上游请求」。期望值要从被测路径数出来，不凭印象。
-- **未验证（不冒充已验证）**：活宿主上的实际退避——待热部署 + dsh-web 重启后看 `/health` 的 `breadth.push2.cn` 与 diag `provider.fail`（ns=breadth）。§12.73 追记载 Host A EM 全线封锁：若仍封锁，首拍 failures 即计 1；若 EM 已恢复则 failures=0、source=push2。两种结果都算闭环，只有「push2 死而 failures 不增」才算失败。
+- **活体验证（2026-12-05 周六，热部署 + dshm_restart 后）**：`scripts/hot-deploy.mjs` 五文件 cmp IDENTICAL / nlink=1（备份锚点 `.dsh-research/stock-kanban-hotdeploy/2026-12-04T18-45-45/`；新文件 `src/fetch-gate.mjs` 脚本原生支持），装机树模块图加载自检通过；重启后 `/health` 即带 `breadth` 键。单发一次 `GET /breadth` 触发采集（周六闭市，仅此一次即冻结）——**命中预测分支**：push2 本机仍 502（EM 封锁态未解），账本记 `push2.cn.failures=1`、进 30s 退避窗；新浪腿供数成功（`source=sina`，`date=2026-12-04` 周五终值，整 craw 14.5s）；diag 落 `provider.fail`（provider=push2，ns=breadth，failures=1，backoffMs=30000），`breadth.fail` 零条。旧实现在同一状态下账本被新浪清零、下一拍照打——判据 1 与判据 7 于活体闭环。同屏旁证：us-detail 自管链 `chart.eastmoney.fail` 已到 failures=8 / 300s 封顶（第二步并入对象）。查证命令：`curl -s http://127.0.0.1:3080/stock-kanban/health`；`grep -F '"ns":"breadth"' ~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`。
 - **第二步（未开工）**：us-detail 自管链并入取数闸——五个未决项登记于 ADR-0007 补章「后续」节，开工时另起拷问。
-- **主人点验回填**：待。
+- **主人点验回填**：重启经 `dshm_restart`（主人同意）；活体读数由 agent 经只读 GET 取证（见上条），面板内 chip 目验未做——周六闭市显示周五终值属预期；**盘中未验证项**：下个交易日盘中目验 push2 不再每拍重打（diag 里 ns=breadth 的 `provider.fail` 应随退避稀疏出现，而非每 60s 一条；`/health.breadth.push2.cn.backoffRemainMs` 应在 30→300s 序列上循环）。
