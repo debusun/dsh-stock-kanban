@@ -1,5 +1,7 @@
 /**
- * 行情链单一权威（ADR-0007）：数据化链表 + 提供方注册 + per-(provider, market) 记账 + attempt 注入 runner。
+ * 行情链单一权威（ADR-0007）：数据化链表 + 提供方注册 + attempt 注入 runner。
+ * 记账（TTL 缓存 / 在途合并 / 失败计数与指数退避）由取数闸执掌（src/fetch-gate.mjs，ADR-0007 补章）——
+ * 本模块只管链序、补位与 per-row 语义；chain 对外接口 { runChain, health, now } 不变。
  *
  * - 链知识唯一载体：批量快照、详情单码、直连添加校验、K线/分时备源全部经 runChain（四处消费，另见
  *   docs/plans/2026-11-15-quote-chain-single-authority-implementation-plan.md）；
@@ -19,6 +21,7 @@ import { handles as tencentUsHandles, fetchBatchSnapshots as tencentUsBatch, quo
 import { handles as okxHandles, fetchBatchSnapshots as okxBatch } from "./okx.mjs";
 import { handles as sinaHandles, fetchBatchSnapshots as sinaBatch } from "./sina.mjs";
 import { handles as binanceHandles, fetchBatchSnapshots as binanceBatch } from "./binance.mjs";
+import { createFetchGate } from "../fetch-gate.mjs";
 
 /** 快照链序（顺序即优先级） */
 export const CHAINS = {
@@ -40,66 +43,9 @@ const BUILT_IN_PROVIDERS = [
 
 export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, backoffBaseMs = 30 * 1000, backoffMaxMs = 5 * 60 * 1000, providers = BUILT_IN_PROVIDERS } = {}) {
   const byName = new Map(providers.map((p) => [p.name, p]));
-
-  /** (提供方, 市场) → 记账三件套：TTL 缓存 + 在途合并 + 失败计数/指数退避（成功即清零）。 */
-  const state = new Map();
-  function stateOf(name, market) {
-    const key = name + "|" + market;
-    let s = state.get(key);
-    if (!s) {
-      s = { cache: new Map(), inFlight: new Map(), failures: 0, backoffUntil: 0, lastOkAt: null, lastErrorAt: null, lastError: null };
-      state.set(key, s);
-    }
-    return s;
-  }
-  function backoffMs(s) {
-    return s.failures === 0 ? 0 : Math.min(backoffBaseMs * 2 ** (s.failures - 1), backoffMaxMs);
-  }
-
-  /**
-   * 单提供方取数闸：TTL 缓存 + 在途合并 + 指数退避。
-   * 退避窗口内：有缓存回陈旧行（行内 quoteTime 保持旧值，消费方按其判 stale），无缓存抛 backoff-<name>——
-   * 快速失败不计 failures、不发 diag（与旧 fetchProvider 语义逐字对齐，2026-11-13 P0-1）。
-   */
-  async function gate(provider, market, ns, codes, attempt, useCache = true) {
-    const s = stateOf(provider.name, market);
-    const key = ns + "|" + [...codes].sort().join(",");
-    const t = now();
-    const cached = useCache ? s.cache.get(key) : null;
-    if (cached && t - cached.at < ttlMs) return cached.rows;
-    if (t < s.backoffUntil) {
-      if (cached) return cached.rows;
-      throw new Error("backoff-" + provider.name);
-    }
-    const inflight = s.inFlight.get(key);
-    if (inflight) return inflight;
-    const p = (async () => {
-      try {
-        const rows = await attempt(provider, codes);
-        s.failures = 0;
-        s.backoffUntil = 0;
-        s.lastOkAt = now();
-        if (useCache) s.cache.set(key, { at: now(), rows }); // 图表形态 cache=false：旧行为零缓存，退化答案不冻住后续轮询
-        return rows;
-      } catch (e) {
-        s.failures += 1;
-        const b = backoffMs(s);
-        s.backoffUntil = now() + b;
-        s.lastErrorAt = now();
-        s.lastError = String(e?.message ?? e).slice(0, 120);
-        try {
-          diag?.({ ev: "provider.fail", provider: provider.name, market, error: s.lastError, failures: s.failures, backoffMs: b });
-        } catch {
-          /* 诊断不得影响行情 */
-        }
-        throw e;
-      } finally {
-        s.inFlight.delete(key);
-      }
-    })();
-    s.inFlight.set(key, p);
-    return p;
-  }
+  // 记账唯一权威＝取数闸（src/fetch-gate.mjs，ADR-0007 补章）：TTL 缓存 / 在途合并 / 失败计数与指数退避
+  // 原样迁出；本模块只管链序、补位与 per-row 语义，chain 对外接口 { runChain, health, now } 不变。
+  const gate = createFetchGate({ now, diag, backoffBaseMs, backoffMaxMs });
 
   async function runChain(market, ns, codes, attempt, { validate, supports, cache = true } = {}) {
     if (typeof validate !== "function") throw new Error("validate-required");
@@ -122,7 +68,11 @@ export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, b
       if (pending.length === 0) break;
       let rows = null;
       try {
-        rows = await gate(provider, market, ns, pending, attempt, cache);
+        rows = await gate.run(
+          { provider: provider.name, market, ns, key: ns + "|" + [...pending].sort().join(",") },
+          () => attempt(provider, pending),
+          { cache, ttlMs },
+        ); // 传输失败/退避快速失败 → 剩余码交下源（记账与 provider.fail 诊断在取数闸）
       } catch (e) {
         const msg = String(e?.message ?? e);
         for (const code of pending) {
@@ -176,15 +126,13 @@ export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, b
   function health() {
     const out = {};
     for (const p of providers) out[p.name] = {};
-    for (const [key, s] of state) {
-      const sep = key.indexOf("|");
-      const name = key.slice(0, sep);
-      const market = key.slice(sep + 1);
+    const ledger = gate.health(); // 取数闸只出已触达账本；顶层占位按本链 providers 表补齐
+    for (const name of Object.keys(ledger)) {
       if (!out[name]) continue;
-      out[name][market] = { failures: s.failures, backoffRemainMs: Math.max(0, s.backoffUntil - now()), lastOkAt: s.lastOkAt, lastErrorAt: s.lastErrorAt, lastError: s.lastError };
+      Object.assign(out[name], ledger[name]);
     }
     return out;
   }
 
-  return { runChain, health, now };
+  return { runChain, health, now: gate.now }; // 时钟唯一：now 经取数闸单点注入
 }
