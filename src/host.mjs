@@ -57,7 +57,7 @@ export async function apply(ctx, config = {}) {
   diag.append({ ev: "host.ready", driver: store.driverKind, rev: store.rev, symbols: store.symbols.length, diagLevel: cfg.diagLevel }); // full 档才落盘
 
   const chain = createChain({ diag: (row) => diag.append(row) }); // 行情链单一权威（ADR-0007）：记账/退避/缓存 + provider.fail 诊断
-  const breadth = createBreadth({ diag: (row) => diag.append(row) }); // 涨跌家数独立采集器（ADR-0010）：不入行情链记账
+  const breadth = createBreadth({ diag: (row) => diag.append(row) }); // 涨跌家数采集器（ADR-0010 修订 v1.2）：不经行情链编排，自持取数闸账本（共用机制、不共享退避状态）
   const quotes = createQuoteService({ chain });
 
   let disposeRoutes = null;

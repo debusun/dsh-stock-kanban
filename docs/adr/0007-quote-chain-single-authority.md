@@ -22,3 +22,24 @@
 - `fullCache`/`guardedFull`/`fullAdapter` 删除，双份记账归一；单码请求 = 长度 1 的 code-set，缺行随成功响应进 TTL 缓存（10s 窗口，详情轮询 15s 自愈，行为差异可忽略）。
 - 校验请求完全继承提供方退避（与轮询同账同罚同恢复）。
 - 与 ADR-0006 无冲突（0006 管搜索源分工：池 vs 在线；本 ADR 管取数链形状）；ADR-0004（渲染漏斗）、ADR-0005（路由围栏）不触碰。client 零改动，`lib/client.js` 产物无 diff。
+
+## 补章：取数闸抽出——记账的唯一载体（2026-12-05，/improve-codebase-architecture 钢人裁决 + grill 两轮定案）
+
+**背景**：本 ADR 把「失败计数 / 指数退避 / TTL 缓存 / 在途合并」收进 chain，但记账机制仍是 chain 的私有实现——后来者只能抄：`breadth.mjs`（ADR-0010，逐字相同的 30s→300s 公式）、`us-detail.mjs` 自管链「熔断」（同公式，且直接读 `Date.now()` 无法注入时钟）与 Yahoo 固定 120s 变体（违反 GLOSSARY 退避定义）。四本账并存，GLOSSARY「同一本提供方记账」在字面上已不成立。
+
+**决定**：记账机制抽出为独立模块 `src/fetch-gate.mjs`——取数闸（GLOSSARY 词条）：`createFetchGate({ now, diag, backoffBaseMs, backoffMaxMs })` → `{ run, health, now }`，`run({ provider, market, ns, key }, attempt, { cache, ttlMs })`。chain 内部改经取数闸记账，对外 `{ runChain, health, now }` 与快照链行为不变（七套件 88/88，测试一字未改）。行情链仍是链序与补位的唯一权威；取数闸只是记账的唯一载体。
+
+**账本归属（真权衡）**：涨跌家数采集器**共用机制、自持账本**，不与行情链合并账本。否决合账：breadth 的 push2 与快照链 EM 腿同 host（push2.eastmoney.com），合账能让一边被封两边停打；但 breadth 是氛围数据，其新浪 crawl（vip.stock.finance.sina.com.cn）失败会把快照链最后一道备源（hq.sinajs.cn，另一 host）一并关掉 30s~300s——氛围数据的故障不降级核心行情。
+
+**Considered Options**：
+
+- 从 chain 上暴露 gate 方法——为 breadth 量身加宽 chain 接口，深度下降；拒绝。
+- breadth 当一条 runChain 链（合成码）——ADR-0010 否决理由（无标的维度）仍成立；不再议。
+
+**Consequences**：
+
+- 两级口径随取数闸统一：传输失败才计退避，源有应答但无数据不计。
+- 诊断统一 `provider.fail`（新增 `ns` 字段）；`breadth.fail` 退役；`/health` 并列 `breadth` 账本（此前 `breadth.health()` 生产零调用）。
+- 修掉一个活缺陷：「push2 死、新浪活」下 breadth 整本账被新浪成功清零，push2 每 60s 重打、退避从不触发——现按腿退避。
+
+**后续（第二步，另起拷问；本 ADR「us-detail 内部链并入 chain」暂缓项仍在）**：① us-detail 工厂化，去模块级状态，删三个 `reset*ForTests` 导出；② Yahoo 固定 120s 改指数退避后首窗从 120s 缩到 30s——按提供方给退避底数还是接受，需定；③ `chart.*.fail` 退役（us-detail.test 5 处断言随改）；④ 图表腿挂 provider 对象、删 routes 两张 attempt 表；⑤ 关闭暂缓项。

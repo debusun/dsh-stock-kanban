@@ -18,7 +18,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 ## 仓库事实（易踩）
 
 - **热部署用脚本勿手搓**：`node scripts/hot-deploy.mjs <仓库相对路径...> [--dest 装机根] [--dry-run]`——050 纪律编码化（备份+同目录临时+rename 断链+逐字节 cmp 断言+nlink 核验），仓库相对路径＝装机相对路径；宿主重启前不生效（ESM 缓存）。（2026-11-17 retro：手搓 bash 循环曾因 src/ vs src/markets/ 路径写错致 MISMATCH，收尾断言拦下）
-- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（快照链）/`route.status`/`chart.{eastmoney,xueqiu,yahoo,tencent}.fail`（自管链各腿，2026-11-17 起），退避计数与 backoffMs 就在事件里。
+- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（快照链 + 涨跌家数两腿，`ns` 字段区分，breadth 腿退避状态另见 `/health` 的 `breadth` 键）/`route.status`/`chart.{eastmoney,xueqiu,yahoo,tencent}.fail`（自管链各腿，2026-11-17 起），退避计数与 backoffMs 就在事件里。**记账机制唯一载体＝取数闸 `src/fetch-gate.mjs`**（GLOSSARY）——新增上游调用一律经它取数，勿再手写退避/在途合并（ADR-0007 补章）。
 - **上游可达性一键矩阵**：`node scripts/probe-upstreams.mjs [--f56]`——EM 双协议/编号镜像域/Yahoo 双域/雪球引导/binance/腾讯逐源结论 + DNS 栈；EM 恢复可达后 `--f56` 一键定谳美股分时量纲（§12.67 未验证项）。
 - **npm 页 README 来自发布 tarball**：改 GitHub README 不改 npm 页，随下次发版生效；渲染面守卫见 `tests/readme-portability.test.mjs`（禁浮动排版，v0.2.1 错位实录）。
 - i18n 为 zh/en 双字典，parity 与键位对齐有守卫测试——新文案两字典同步加。
