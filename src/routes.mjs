@@ -545,6 +545,7 @@ function healthRoute(_req, res) {
     driver: deps.store.driverKind,
     symbolCount: deps.store.symbols.length,
     providers: deps.quotes.health(),
+    breadth: deps.breadth?.health?.() ?? {}, // 涨跌家数两腿账本（取数闸；ADR-0010 修订 v1.2）——与 providers 同构并列，此前 health() 生产零调用
   });
 }
 

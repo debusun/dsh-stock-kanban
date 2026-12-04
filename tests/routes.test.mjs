@@ -236,6 +236,17 @@ test("breadth 路由：注册且应答缓存命中（不触网）", async () => 
   } finally { t.close(); }
 });
 
+test("路由：/health 并列 breadth 账本（与 providers 同构；判据 7，ADR-0010 修订 v1.2）", async () => {
+  const t = await startServer({ breadth: { get: async () => ({ breadth: null, error: null }), health: () => ({ push2: { cn: { failures: 2, backoffRemainMs: 30000 } } }) } });
+  try {
+    const res = await t.j("/stock-kanban/health");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.breadth.push2.cn.failures, 2);   // 两腿退避状态经 /health 可见（此前 health() 生产零调用）
+    assert.equal(res.body.breadth.push2.cn.backoffRemainMs, 30000);
+    assert.ok(res.body.providers.tencent !== undefined, "providers 键不受影响");
+  } finally { t.close(); }
+});
+
 /* ---------------- 涨跌语义档位（ADR-0009，实施计划 T2） ---------------- */
 
 test("路由：state 载荷携带 trendColorMode；settings POST 生效 rev 自增；非法值回默认", async () => {
