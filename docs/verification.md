@@ -1249,4 +1249,5 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **质量门**：全量 561/561（544 → 561，全程一字未改的零变化判据 + 双态探针）；两轮独立评审（Q1–Q7 闭环 + 终验 6 项，台账 `.dsh-research/review-chart-chain-scratch/ledger.md`）；活体验证两条（§12.74/§12.75 纠错各一条，只读 GET 取证）。
 - **发版链**：refresh-pools dry-run 无 diff（SZSE 抓取失败＝§12.73 已判例封禁态，数据跳过随版不带）→ bump 0.3.16 → build（`0.3.16` 注入断言过）→ `chore(release)` `199c713` → 本节 → ci-parity（含产物新鲜度门禁）→ 轻量 tag `v0.3.16` → push（pre-push 全量 + 产物新鲜度）→ `release-monitor.sh … publish.yml` 两阶段轮询。机读事实（run id / 发布时间戳 / npm 三键 / 产物 sha）不手抄——查 `gh run list` / `npm view` / release-monitor 日志。
 - **升级注意（装机者口径）**：diag 事件族变化——`chart.*.fail` 退役，图表腿失败统一 `provider.fail`（`ns=kline:<周期>` / `minute`）；`/health` 的 providers 顶层新增 `xueqiu` 占位键、新增 `breadth` 键；`us-detail.mjs` 从包中移除（升级整包替换后消失）。面板零 UI 变化。
-- **主人点验回填**：待（升级重启后面板目验：美股图表、breadth chip、crypto 图表）。
+- **升级与生效探针（2026-12-05 18:3x，`dshm_upgrade` 0.3.15 → 0.3.16 + 重启后）**：装机 `package.json` version=0.3.16；孤儿 `us-detail.mjs` 已随整包替换消失；装机 `lib/client.js` 与仓库逐字节一致（cmp）；宿主 200；重启后账本全新且 `okx.crypto` lastOkAt 已置位（重启后即有 crypto 图表请求，OKX 供数、`tencent: {}` 零触达——与 §12.75 纠错读数同形，0.3.16 在役行为正确）。查证：`node -p "require(process.env.HOME + '/.dsh/profiles/web/node_modules/dsh-stock-kanban/package.json').version"`；`ls ~/.dsh/profiles/web/node_modules/dsh-stock-kanban/src/markets/`。
+- **主人点验回填**：升级与重启经主人同意；面板目验（美股图表、breadth chip、crypto 图表）待主人操作——重启后 crypto 图表已在役（见上条），其余以目验为准。
