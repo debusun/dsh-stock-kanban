@@ -43,3 +43,24 @@
 - 修掉一个活缺陷：「push2 死、新浪活」下 breadth 整本账被新浪成功清零，push2 每 60s 重打、退避从不触发——现按腿退避。
 
 **后续（第二步，另起拷问；本 ADR「us-detail 内部链并入 chain」暂缓项仍在）**：① us-detail 工厂化，去模块级状态，删三个 `reset*ForTests` 导出；② Yahoo 固定 120s 改指数退避后首窗从 120s 缩到 30s——按提供方给退避底数还是接受，需定；③ `chart.*.fail` 退役（us-detail.test 5 处断言随改）；④ 图表腿挂 provider 对象、删 routes 两张 attempt 表；⑤ 关闭暂缓项。
+
+## 补章（二）：暂缓项关闭——美股图表链并入行情链（2026-12-05，grill 两轮定案；实施计划 `docs/plans/2026-12-05-chart-chain-unification-implementation-plan.md`）
+
+**决定**：`us-detail.mjs` 整文件删除。图表腿挂到 provider 对象（`kline` / `minute`），链序按（取数形态， 市场）收进 `CHART_CHAINS`——与 `CHAINS` 同为 chain.mjs 的内置链权威；runChain 增可选 `order`（图表链序表由调用方下发）。新增 `src/markets/chart.mjs`（`createChartService({ chain, quotes, diag })` → `{ kline(symbol, period), minute(symbol) }`，与行情服务同形）：收编有效性判定、错误映射、结果备忘与后处理，K线/分时两条路由变纯转发。腿归位：Yahoo 分时 → yahoo.mjs，腾讯美股 K 线（含后缀记忆，经参数下发）→ tencent-us.mjs，`nyDate` → sessions.mjs；雪球进提供方表（只服务分时）。上节「后续」五项：① 收窄为只清 us-detail 的状态（雪球 cookie 与 EM secid 是提供方内部记忆，「提供方记忆态实例化」另案）；②–⑤ 全部落地。
+
+**四项行为变化（先以探针在旧接口上坐实红，再转绿）**：
+
+1. **共账**：美股图表腿与快照腿按 (提供方, 市场) 记同一本账（向 cn/hk 图表腿看齐）。旧实现每个美股提供方两本账（快照腿指数退避 / 图表腿「熔断」或固定窗），Yahoo 快照腿退避时分时腿照样去打。
+2. **腾讯美股 K 线腿有了退避**（旧实现只发 diag、不记账）。
+3. **Yahoo 撤固定 120s，改术语表缺省指数退避**：首窗 30s（每故障期多冒一次险），稳态封顶 300s（请求量降六成）；非 429 的 4xx 归 no-data，不记账。
+4. **分时有效性统一**：≥2 点才供数，不足交下腿（旧美股 1 点即供数、由路由改判）。
+
+**错误映射统一为「末腿裁定」**（沿用 cn/hk 图表路径的既有规则）：前腿传输失败不改写末腿的「无数据」——EM 被封、雪球盘前回空时报「无数据」比「加载失败」如实。
+
+**不变**：cn/hk/crypto 图表零行为变化（含 crypto 链序 腾讯→EM→OKX→币安 的既有形态——与 GLOSSARY「加密链 OKX → Binance」的漂移在 `CHART_CHAINS` 注释中显式登记，另案）；结果备忘仅美股（K 线 5 分钟 / 分时 30 秒）；各链链序。
+
+**Considered Options**：
+
+- us-detail 保留手写腿序、只换取数闸——留下第三张链序表与路由的 `market === "us"` 分叉，拒绝。
+- runChain 从 `ns` 前缀猜取数形态——字符串约定耦合，拒绝。
+- Yahoo 单独配退避底数（保 120s 首窗）——为一个提供方加一个旋钮，拒绝。

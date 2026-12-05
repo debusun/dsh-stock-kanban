@@ -14,7 +14,7 @@
  *   diag：传输失败发 provider.fail { provider, market, ns, error, failures, backoffMs }。
  *
  * 消费者：行情链（chain.mjs，与 runChain 同实例）；涨跌家数采集器（breadth.mjs，独立账本——
- * ADR-0010 修订 v1.2：共用机制、不共享退避状态）；美股详情自管链待并入（ADR-0007 暂缓项，第二步）。
+ * ADR-0010 修订 v1.2：共用机制、不共享退避状态）；图表腿（K 线 / 分时，chart.mjs）与快照腿同账（ADR-0007 补章「暂缓项关闭」）。
  * 时钟唯一：now 注入单点，消费方经 fetchGate.now() 取时。
  */
 

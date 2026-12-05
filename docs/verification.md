@@ -86,6 +86,7 @@
 | 12.72（二） | 涨跌家数 header meta（ADR-0010，2026-12-01，未发版；v1.0–v2.0 修订与补章追记同节） |
 | 12.73 | 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版） |
 | 12.74 | 取数闸抽出 + 涨跌家数逐腿退避（ADR-0007 补章 / ADR-0010 修订 v1.2，2026-12-05，未发版；判据红转绿 + 全量 544/544；活体验证闭环——push2 502 记账进退避） |
+| 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555；四条行为变化红转绿；活体验证待重启） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1223,3 +1224,13 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **活体验证（2026-12-05 周六，热部署 + dshm_restart 后）**：`scripts/hot-deploy.mjs` 五文件 cmp IDENTICAL / nlink=1（备份锚点 `.dsh-research/stock-kanban-hotdeploy/2026-12-04T18-45-45/`；新文件 `src/fetch-gate.mjs` 脚本原生支持），装机树模块图加载自检通过；重启后 `/health` 即带 `breadth` 键。单发一次 `GET /breadth` 触发采集（周六闭市，仅此一次即冻结）——**命中预测分支**：push2 本机仍 502（EM 封锁态未解），账本记 `push2.cn.failures=1`、进 30s 退避窗；新浪腿供数成功（`source=sina`，`date=2026-12-04` 周五终值，整 craw 14.5s）；diag 落 `provider.fail`（provider=push2，ns=breadth，failures=1，backoffMs=30000），`breadth.fail` 零条。旧实现在同一状态下账本被新浪清零、下一拍照打——判据 1 与判据 7 于活体闭环。同屏旁证：us-detail 自管链 `chart.eastmoney.fail` 已到 failures=8 / 300s 封顶（第二步并入对象）。查证命令：`curl -s http://127.0.0.1:3080/stock-kanban/health`；`grep -F '"ns":"breadth"' ~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`。
 - **第二步（未开工）**：us-detail 自管链并入取数闸——五个未决项登记于 ADR-0007 补章「后续」节，开工时另起拷问。
 - **主人点验回填**：重启经 `dshm_restart`（主人同意）；活体读数由 agent 经只读 GET 取证（见上条），面板内 chip 目验未做——周六闭市显示周五终值属预期；**盘中未验证项**：下个交易日盘中目验 push2 不再每拍重打（diag 里 ns=breadth 的 `provider.fail` 应随退避稀疏出现，而非每 60s 一条；`/health.breadth.push2.cn.backoffRemainMs` 应在 30→300s 序列上循环）。
+
+## 12.75 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版）
+
+- **背景**：/improve-codebase-architecture 单项裁决的第二步。第一步抽出取数闸后，美股图表腿仍持私账（「熔断」、Yahoo 固定 120s、腾讯腿无退避），且每个美股提供方与快照腿各记一本账。grill 两轮 11 问定案（L2 拆到底、共账、Yahoo 缺省退避、备忘策略维持、只清 us-detail 状态、分时 ≥2 点、`provider.fail` 统一、术语、显式 `order`、Yahoo 4xx 归无数据、验收与切分）。决策正文见 ADR-0007 补章（二）与 GLOSSARY「取数形态」；实施计划 `docs/plans/2026-12-05-chart-chain-unification-implementation-plan.md`。
+- **事件**：三笔提交（提交号以 `git log --oneline d9d24a7..HEAD` 为准）——A `refactor(chart)`：cn/hk/crypto 图表入 chart 服务（纯搬运，routes.test 27 条仅接线两行）；B 美股并入：四条行为变化先以探针在旧接口上坐实红（`tests 4 / pass 0 / fail 4`：Yahoo 被打 2 次、腾讯 K 线端点两标的 6 次、首窗 120000ms、雪球单点即供数）后转绿，`us-detail.mjs` 删除；C 文档。
+- **验证**：阶段计数 544 → 551（A：+1 `order` 用例、+6 chart 编排）→ 555（B：−12 us-detail.test、+16 chart-us.test）；零变化判据一字不改全绿；资源门禁过、无 headless chrome；`lib/client.js` 零 diff。
+- **计划验证证据**：计划内全部代码块先在隔离副本 `.dsh-research/scratch-chart-plan/` 逐块实跑，再在全新克隆上按任务顺序整段重放（每个任务的判据计数取自重放实测）后才入计划——`logs/replay-A.log`（Task A1–A6）、`logs/replay-B.log`（Task B1–C2 与残留检查）、`logs/B-red-verified.log`。
+- **未验证（不冒充已验证）**：活宿主——待热部署 + dshm_restart 后：美股 K 线 / 分时在 EM 封锁态下走腾讯 / 雪球，`/health` 的 `providers.eastmoney.us`、`xueqiu`、`yahoo` 账本与 diag `provider.fail`（ns=kline:day / minute，market=us）；装机目录残留孤儿 `us-detail.mjs`（热部署脚本不处理删除，无人引用，下次发版整包替换）。
+- **后续登记**：提供方记忆态实例化（雪球 cookie、EM secid 缓存，两个 `reset*ForTests` 仍在）；全市场图表备忘（等刷新频率证据）；crypto 图表链序漂移（腾讯→EM→OKX→币安 vs GLOSSARY「加密链 OKX → Binance」）。
+- **主人点验回填**：待。
