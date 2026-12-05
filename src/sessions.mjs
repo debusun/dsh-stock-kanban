@@ -91,3 +91,15 @@ export function pollIntervalMs({ panelOpen, markets, now }) {
 export function chartRefreshDue(market, loadedAt, now) {
   return isMarketOpen(market, now) && now - (Number(loadedAt) || 0) >= CHART_REFRESH_MS;
 }
+
+/** 纽约日期（YYYY-MM-DD）：美股分时序列的「数据日」按美东日历取（雪球 / Yahoo 分时腿共用） */
+export function nyDate(epochSec) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(epochSec * 1000));
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  return get("year") + "-" + get("month") + "-" + get("day");
+}

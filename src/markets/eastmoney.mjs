@@ -100,7 +100,7 @@ export function peekUSSecid(ticker) {
   return SECID_CACHE.get(String(ticker ?? "").toUpperCase()) ?? null;
 }
 
-/** 测试用：清空 secid 缓存（模块态跨用例残留防护，2026-11-17 retro；resetUsDetailForTests 挂钩调用） */
+/** 测试用：清空 secid 缓存（模块态跨用例残留防护，2026-11-17 retro；美股图表链套件逐用例调用） */
 export function resetSecidCacheForTests() {
   SECID_CACHE.clear();
 }

@@ -6,7 +6,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 
 - clone 后一次性：`git config core.hooksPath .githooks`（pre-commit 对暂存 `.mjs` 做语法闸；pre-push 跑全套 `npm test` + 产物新鲜度 build+diff `lib/client.js`，红灯不得落进远端历史）。
 - build/test 前：`test -d node_modules`，缺失先 `npm ci`——**`dsh plugin add/remove` 会清掉 workspace 的 node_modules**（2026-10-27、2026-11-10 两次实录）；同时确认无 headless chrome（chrome-cft）进程：`pgrep -f '[c]hrome-cft'`（`[c]` 抗自匹配，空输出即干净）——pre-push 同口径只计测试进程，桌面浏览器 chrome 不拦（2026-11-13 retro；headless 曾把 npm test 22s→700s；2026-11-16 实录 `pgrep -f chrome-cft` 裸写法自匹配误报）。**检查须单独一条命令跑**：嵌入含「chrome-cft」字样的复合脚本会使命令行自匹配（2026-11-17 实录）。
-- 改 `client/` 后必跑 `npm run build`（esbuild 打包 `lib/client.js`；`__APP_VERSION__` 由 package.json 注入，设置页页尾展示，构建脚本自带注入断言）。渲染层改动再跑 `scripts/cdp-shot.mjs`（纪律见其头注：chrome 一律后台起跑、假活 `--down` 重启、重活前进程清零）。
+- 改 `client/` **或 `src/{identity,model,portfolio,sessions}.mjs`**（四文件在客户端 bundle 图内，评审 Q3 实录：只加 `nyDate` 导出即令产物陈旧）后必跑 `npm run build`（esbuild 打包 `lib/client.js`；`__APP_VERSION__` 由 package.json 注入，设置页页尾展示，构建脚本自带注入断言）。渲染层改动再跑 `scripts/cdp-shot.mjs`（纪律见其头注：chrome 一律后台起跑、假活 `--down` 重启、重活前进程清零）。
 - 验证链一律 `set -o pipefail;` 前缀（如 `set -o pipefail; npm test 2>&1 | tail -5`）——管道里 grep 匹配成功会吞掉命令的失败退出码，带伤提交实录 2026-12-01（round3 断言过期随链入历史，amend 修复）。
 - 新增 ui 键时核对三消费方：panel structural 门（STRUCTURAL_UI_KEYS）/ list 门（lastMarket‖holdingsOnly）/ detail 门（maVisible）——holdingsOnly 漏 panel 门致勾选 chip 卡死（2026-12-01 实录）。
 - 凡 openPanel/轮询类测试，末尾 `store.dispose()`——轮询定时器保活事件循环会挂起测试进程（2026-12-01 两实录）。
@@ -18,7 +18,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 ## 仓库事实（易踩）
 
 - **热部署用脚本勿手搓**：`node scripts/hot-deploy.mjs <仓库相对路径...> [--dest 装机根] [--dry-run]`——050 纪律编码化（备份+同目录临时+rename 断链+逐字节 cmp 断言+nlink 核验），仓库相对路径＝装机相对路径；宿主重启前不生效（ESM 缓存）。（2026-11-17 retro：手搓 bash 循环曾因 src/ vs src/markets/ 路径写错致 MISMATCH，收尾断言拦下）
-- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（快照链）/`route.status`/`chart.{eastmoney,xueqiu,yahoo,tencent}.fail`（自管链各腿，2026-11-17 起），退避计数与 backoffMs 就在事件里。
+- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（全部取数路径统一：`market` + `ns` 字段区分——`snap` 快照、`kline:<周期>` / `minute` 图表、`breadth` 涨跌家数；`chart.*.fail` 已于 2026-12-05 随美股图表链并入行情链而退役）/`route.status`，退避计数与 backoffMs 就在事件里；各账本退避状态另见 `/health` 的 `providers` 与 `breadth` 键。**记账机制唯一载体＝取数闸 `src/fetch-gate.mjs`**（GLOSSARY）——新增上游调用一律经它取数，勿再手写退避/在途合并；**补一条图表腿 = 改 `src/markets/chain.mjs` 的 `CHART_CHAINS` 一处 + 对应 markets 模块的 `kline` / `minute`**（ADR-0007 补章）。
 - **上游可达性一键矩阵**：`node scripts/probe-upstreams.mjs [--f56]`——EM 双协议/编号镜像域/Yahoo 双域/雪球引导/binance/腾讯逐源结论 + DNS 栈；EM 恢复可达后 `--f56` 一键定谳美股分时量纲（§12.67 未验证项）。
 - **npm 页 README 来自发布 tarball**：改 GitHub README 不改 npm 页，随下次发版生效；渲染面守卫见 `tests/readme-portability.test.mjs`（禁浮动排版，v0.2.1 错位实录）。
 - i18n 为 zh/en 双字典，parity 与键位对齐有守卫测试——新文案两字典同步加。

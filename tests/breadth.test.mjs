@@ -119,7 +119,7 @@ test("新浪分页中途失败：整体作废，get 回退旧快照并计退避"
   const second = await b.get();
   assert.equal(second.breadth.source, "push2");    // 回退上次成功快照
   assert.equal(second.error, null);               // 旧快照仍在，无 stale 标记
-  assert.ok(b.health().failures >= 1);
+  assert.ok(b.health().sina.cn.failures >= 1, "新浪腿计退避（分页序列断裂＝传输失败）");
 });
 
 test("并发合并：同刻两次 get 只发一轮上游", async () => {
@@ -138,4 +138,77 @@ test("并发合并：同刻两次 get 只发一轮上游", async () => {
   assert.equal(r1.breadth.source, "sina");
   assert.equal(r2.breadth.source, "sina");
   assert.equal(calls, 8);   // 一轮上游：push2×1 + sh_a×(3 数据+1 哨兵) + sz_a×(2 数据+1 哨兵)；无在途合并会是 16
+});
+
+/* ---- 取数闸逐腿记账（ADR-0007 补章 / ADR-0010 修订 v1.2）：判据 1–3、7 ---- */
+
+/** 「push2 死、新浪活」形态（ADR-0010 实测的常见降级态）：push2 恒 502；新浪 sh_a 3 页 + sz_a 2 页（各带一页空哨兵） */
+const push2DeadSinaAlive = async (url) => {
+  if (url.includes("push2")) return new Response("boom", { status: 502 });
+  const node = /node=(sh_a|sz_a)/.exec(url)?.[1];
+  const page = Number(/page=(\d+)/.exec(url)?.[1] ?? 1);
+  if (node === "sh_a" && page > 3) return new Response("[]", { status: 200 });
+  if (node === "sz_a" && page > 2) return new Response("[]", { status: 200 });
+  return new Response(SINA_PAGE(pageSh(0, 100)), { status: 200 });
+};
+
+test("逐腿退避【判据 1】：push2 死、新浪活 → push2 进指数退避不再每拍重打；新浪照常供数", async () => {
+  let t = OPEN_NOW;
+  let push2Calls = 0;
+  const fetchImpl = async (url) => { if (url.includes("push2")) push2Calls++; return push2DeadSinaAlive(url); };
+  const b = createBreadth({ fetchImpl, now: () => t });
+  const results = [];
+  for (let tick = 0; tick < 6; tick++) {   // t0 起 6 拍，每拍 TTL 60s 满龄重取
+    results.push(await b.get());
+    t += 60 * 1000;
+  }
+  assert.ok(results.every((r) => r.error === null && r.breadth.source === "sina"), "新浪全程供数、无错误态");
+  // 退避序列 30→60→120→240s：t0 / +60 / +120 / +240 四拍真打（首窗 30s 短于 TTL，不触发跳过）；
+  // +180 起落在退避窗内被取数闸跳过。旧实现整采集器一本账：新浪成功即清零，push2 六拍全打（退避永不触发）。
+  assert.equal(push2Calls, 4, "push2 六拍只打 4 次");
+  assert.ok(b.health().push2.cn.backoffRemainMs > 0, "账本报 push2 仍在退避窗内");
+  assert.equal(b.health().sina.cn.failures, 0, "新浪成功清零");
+});
+
+test("逐腿退避【判据 2】：两腿皆挂 → 各记各账；窗内再查零上游；无快照 error 置位", async () => {
+  let t = OPEN_NOW;
+  let calls = 0;
+  const b = createBreadth({ fetchImpl: async () => { calls++; return new Response("boom", { status: 502 }); }, now: () => t });
+  const first = await b.get();
+  assert.equal(first.breadth, null);                 // 从未成功过：error 置位（ADR-0010 B7）
+  assert.ok(typeof first.error === "string" && first.error.length > 0);
+  const afterFirst = calls;                          // push2×1 + 新浪两节点并行首拍各 1 次（随后即 502）
+  assert.equal(afterFirst, 3);
+  assert.equal(b.health().push2.cn.failures, 1);
+  assert.equal(b.health().sina.cn.failures, 1, "逐腿记账：两腿各记一次");
+  t += 5 * 1000;                                    // 仍在首窗 30s 内
+  const second = await b.get();
+  assert.equal(calls, afterFirst, "退避窗内两腿都被取数闸跳过：零新增上游请求");
+  assert.equal(second.breadth, null);
+  assert.ok(second.error, "无旧快照 → error 置位");
+});
+
+test("两级口径【判据 3】：push2 有应答但无数据 ≠ 传输失败——走新浪且 push2 不计退避", async () => {
+  const fetchImpl = async (url) => {
+    if (url.includes("push2")) return new Response(JSON.stringify({ data: { diff: [{ f104: 0, f105: 0, f106: 0 }, { f104: 0, f105: 0, f106: 0 }] } }), { status: 200 });
+    return push2DeadSinaAlive(url);
+  };
+  const b = createBreadth({ fetchImpl, now: () => OPEN_NOW });
+  const r = await b.get();
+  assert.equal(r.breadth.source, "sina");
+  assert.equal(r.error, null);
+  assert.equal(b.health().push2.cn.failures, 0, "源有应答但无数据不计退避");
+});
+
+test("诊断【判据 7】：push2 传输失败发 provider.fail（ns=breadth，带退避参数）；breadth.fail 退役", async () => {
+  const events = [];
+  const b = createBreadth({ fetchImpl: push2DeadSinaAlive, now: () => OPEN_NOW, diag: (row) => events.push(row) });
+  await b.get();
+  const fail = events.find((e) => e.ev === "provider.fail" && e.provider === "push2");
+  assert.ok(fail, "push2 传输失败应发 provider.fail");
+  assert.equal(fail.market, "cn");
+  assert.equal(fail.ns, "breadth");
+  assert.equal(fail.failures, 1);
+  assert.equal(fail.backoffMs, 30000);
+  assert.ok(!events.some((e) => e.ev === "breadth.fail"), "breadth.fail 已退役");
 });

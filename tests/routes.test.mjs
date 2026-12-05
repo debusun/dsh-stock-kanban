@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../src/store.mjs";
 import { createQuoteService } from "../src/quotes.mjs";
+import { createChartService } from "../src/markets/chart.mjs";
 import { createChain } from "../src/markets/chain.mjs";
 import { createRoutes } from "../src/routes.mjs";
 import { createTrustGuard } from "../src/access.mjs";
@@ -24,7 +25,8 @@ async function startServer({ trust, logger, diag, chain, breadth } = {}) {
   await store.init();
   await store.addSymbol(SYM);
   const quotes = createQuoteService({ chain: createChain({}) });
-  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
+  const charts = createChartService({ chain: createChain({}), quotes });
+  const routes = createRoutes({ store, quotes, charts, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
   const server = http.createServer((req, res) => {
     const route = routes.find((r) => r.path === (req.url ?? "").split("?")[0]);
     if (!route) { res.writeHead(404); res.end("not found"); return; }
@@ -233,6 +235,17 @@ test("breadth 路由：注册且应答缓存命中（不触网）", async () => 
     assert.equal(res.status, 200);
     assert.equal(res.body.breadth.up, 1);
     assert.equal(res.body.error, null);
+  } finally { t.close(); }
+});
+
+test("路由：/health 并列 breadth 账本（与 providers 同构；判据 7，ADR-0010 修订 v1.2）", async () => {
+  const t = await startServer({ breadth: { get: async () => ({ breadth: null, error: null }), health: () => ({ push2: { cn: { failures: 2, backoffRemainMs: 30000 } } }) } });
+  try {
+    const res = await t.j("/stock-kanban/health");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.breadth.push2.cn.failures, 2);   // 两腿退避状态经 /health 可见（此前 health() 生产零调用）
+    assert.equal(res.body.breadth.push2.cn.backoffRemainMs, 30000);
+    assert.ok(res.body.providers.tencent !== undefined, "providers 键不受影响");
   } finally { t.close(); }
 });
 
@@ -595,4 +608,80 @@ test("breadthEnabled：默认随 state 透出；settings POST 白名单放行且
     const s1 = await t.j("/stock-kanban/state");
     assert.equal(s1.body.settings.breadthEnabled, false);  // statePayload 下发
   } finally { t.close(); }
+});
+
+/* ---- crypto 图表零变化判据（评审 Q2 补洞）：并入前 runChain 对内置表按 CHAINS[market] 选序，
+   CHAINS.crypto = ["okx","binance"]——腾讯 / EM 从不在 crypto 图表的生效序列里。routes.test 此前对 crypto
+   零覆盖，本用例钉住 K 线、分时两行的真实上游调用集合（host 级），并钉住全灭时的错误码。 ---- */
+
+const COIN = {
+  id: "crypto:BTC-USDT", market: "crypto", code: "BTC-USDT", quoteCurrency: "USDT", kind: "coin",
+  name: "BTC/USDT", addedAt: "2026-01-01T00:00:00.000Z", sort: 1,
+};
+
+async function startCoinServer() {
+  const dir = mkdtempSync(join(tmpdir(), "sk-routes-coin-"));
+  process.env.DSH_STOCK_KANBAN_FILE = join(dir, "data.json");
+  const store = new Store({}, { info() {}, warn() {} });
+  await store.init();
+  await store.addSymbol(COIN);
+  const chain = createChain({});
+  const quotes = createQuoteService({ chain });
+  const charts = createChartService({ chain, quotes });
+  const routes = createRoutes({ store, quotes, charts, chain, logger: { info() {}, warn() {} } });
+  const server = http.createServer((req, res) => {
+    const route = routes.find((r) => r.path === (req.url ?? "").split("?")[0]);
+    if (!route) { res.writeHead(404); res.end("not found"); return; }
+    const r = route.handler(req, res);
+    if (r?.catch) r.catch(() => {});
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const j = async (path) => {
+    const res = await fetch(base + path);
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  return { store, j, server, close: () => server.close() };
+}
+
+test("crypto 图表零变化判据：K 线与分时只问 OKX（腾讯 / EM host 零出现），全灭报 fetch-failed 而非 no-data", async () => {
+  const originalFetch = globalThis.fetch;
+  const hosts = []; // 每次上游调用的 host（127.0.0.1 回环放行不入账）
+  let up = true;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes("127.0.0.1")) return originalFetch(url, init);
+    hosts.push(new URL(u).host);
+    if (!up) throw new Error("down");
+    if (u.includes("okx.com")) {
+      // OKX 的 K 线与分时同端点 /market/candles（okx.mjs），以 bar 参数区分；行形态 [毫秒时间戳, o, h, l, c, v…]
+      const minute = u.includes("bar=5m");
+      const row = (ms, p) => [String(ms), "1", "2", "0.5", String(p), "10"];
+      const rows = minute
+        ? [row(1794493800000, "1.5"), row(1794494100000, "1.6")] // 分时：≥2 行才过「≥2 点」有效性
+        : [row(1794493800000, "1.5")]; // 日 K：1 根即过「≥1 根」
+      return { ok: true, status: 200, json: async () => ({ code: "0", data: rows }) };
+    }
+    throw new Error("down");
+  };
+  const t = await startCoinServer();
+  try {
+    const k = await t.j("/stock-kanban/kline?id=crypto:BTC-USDT&period=day");
+    assert.equal(k.status, 200);
+    assert.equal(k.body.error, null, "OKX 供数");
+    const kHosts = [...new Set(hosts)];
+    assert.deepEqual(kHosts, ["www.okx.com"], "K 线只问 OKX——不含 gtimg / eastmoney host");
+    assert.ok(!kHosts.some((h) => /gtimg|eastmoney/.test(h)), "腾讯 / EM 不在 crypto 图表生效序列里");
+    hosts.length = 0;
+    const m = await t.j("/stock-kanban/minute?id=crypto:BTC-USDT");
+    assert.equal(m.status, 200);
+    assert.equal(m.body.error, null);
+    assert.ok(!hosts.some((h) => /gtimg|eastmoney/.test(h)), "分时同样不含腾讯 / EM host");
+    up = false; // 全灭：OKX / 币安皆不可达
+    hosts.length = 0;
+    const dead = await t.j("/stock-kanban/kline?id=crypto:BTC-USDT&period=day");
+    assert.equal(dead.status, 200);
+    assert.equal(dead.body.error, "fetch-failed", "全灭报加载失败——不得被腾讯对 crypto 的 no-data 应答改写为无数据");
+    assert.ok(dead.body.errorDetail, "errorDetail 非空（末腿传输错误）");
+  } finally { t.close(); globalThis.fetch = originalFetch; }
 });

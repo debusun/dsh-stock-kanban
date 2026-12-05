@@ -23,6 +23,8 @@
  * 失败不缓存、token 进程内复用；无常驻定时器，全部惰性触发。
  */
 
+import { nyDate } from "../sessions.mjs";
+
 const HOME = "https://xueqiu.com/";
 const MINUTE_URL = "https://stock.xueqiu.com/v5/stock/chart/minute.json";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -69,15 +71,6 @@ async function requestMinute(symbol) {
     headers: { "user-agent": UA, accept: "application/json", referer: "https://xueqiu.com/", cookie: xqCookie },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-}
-
-/* 纽约日期（与 us-detail nyDate 同口径；独立小副本避免环 import） */
-function nyDate(epochSec) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date(epochSec * 1000));
-  const get = (type) => parts.find((p) => p.type === type)?.value ?? "";
-  return get("year") + "-" + get("month") + "-" + get("day");
 }
 
 function itemsToMinute(items) {

@@ -1,14 +1,21 @@
 /**
- * 涨跌家数采集器（ADR-0010）：独立于行情链（ADR-0007 链之外）的市场级宽度数据。
+ * 涨跌家数采集器（ADR-0010）：市场级宽度数据，不经行情链编排（无标的维度）。
  * 快路径：东财 push2（f104/f105/f106 一次请求覆盖沪深）；降级：新浪 sh_a+sz_a 分页（每页 100，两节点并行、节点内分页串行带 150ms 间隔）。
- * 60s TTL（仅 cn 开市窗口内计龄），闭市冻结当日快照；独立退避（30s 起 ×2 封顶 300s）；任一分页失败整体作废重试。
+ * 60s TTL（仅 cn 开市窗口内计龄），闭市冻结当日快照；任一分页失败整体作废重试。
  * 失败语义（B7）：回退上次成功快照继续显示（error=null，服务旧数据非错误态）；从未成功过 → error 置位。
+ *
+ * 取数闸（GLOSSARY；ADR-0007 补章 / ADR-0010 修订 v1.2）：两腿各经本采集器自持的一枚取数闸取数——
+ * 逐腿记账退避（30s 起 ×2 封顶 300s，成功清零）、在途合并按腿；账本独立于行情链（共用机制、不共享
+ * 退避状态：氛围数据的故障不降级核心行情）。两级口径与行情链一致——传输失败才计退避，源有应答但
+ * 无数据不计：push2 的 HTTP 非 2xx / 网络异常 / JSON 不可解析 / diff 非数组 → 传输失败；diff 不足两节点
+ * 或总数为 0 → 无数据。新浪任一页 HTTP 失败 / 非数组 → 分页序列断裂＝传输失败（整 craw 作废）；全量
+ * 取回但总数为 0 → 无数据。诊断走 provider.fail（provider=push2|sina，market=cn，ns=breadth），
+ * health() 出两腿账本（与行情链 providers 同构，经 /health 并列透出）。
  */
 import { isMarketOpen } from "./sessions.mjs";
+import { createFetchGate } from "./fetch-gate.mjs";
 
 const BREADTH_TTL_MS = 60 * 1000;
-const BACKOFF_BASE_MS = 30 * 1000;
-const BACKOFF_MAX_MS = 300 * 1000;
 const PUSH2_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get?ut=fa5fd1943c7b386f172d6893dbbd1&fltt=2&invt=2&fields=f104,f105,f106&secids=1.000001,0.399001";
 
 // —— 交易日推导（东八区）：周末取上一周五；工作日开盘前（<09:30）取上一工作日；其余为当天。
@@ -36,28 +43,25 @@ function tradingDateOf(t) {
 }
 
 export function createBreadth({ fetchImpl = fetch, now = () => Date.now(), diag } = {}) {
-  let cache = null;            // { data, at }
-  let inflight = null;         // 在途取数合并（多客户端/多 tick 只发一轮上游）
-  let failures = 0;
-  let backoffUntil = 0;
+  let cache = null;   // { data, at }：上次成功快照——TTL 与交易日冻结的依据在本层，闸侧不缓存（cache=false）
+  const gate = createFetchGate({ now, diag });   // 独立账本：与行情链共用取数闸机制，不共享退避状态
 
-  function backoffMs() {
-    return failures === 0 ? 0 : Math.min(BACKOFF_BASE_MS * 2 ** (failures - 1), BACKOFF_MAX_MS);
-  }
-
+  /** 快路径：push2。传输失败抛错（计退避）；有应答但无数据 → null（不计退避，交新浪） */
   async function fetchPush2() {
     const res = await fetchImpl(PUSH2_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error(`push2 HTTP ${res.status}`);
     const payload = await res.json();
     const rows = payload?.data?.diff;
-    if (!Array.isArray(rows) || rows.length < 2) throw new Error("push2 malformed");
+    if (!Array.isArray(rows)) throw new Error("push2 malformed");   // 应答非预期形态＝不可解析（计退避：持续回垃圾时不至于每拍重打）
+    if (rows.length < 2) return null;                               // 沪深两节点缺一：半市场数据不可用，按无数据交下腿
     const up = rows.reduce((a, r) => a + Number(r.f104 ?? 0), 0);
     const down = rows.reduce((a, r) => a + Number(r.f105 ?? 0), 0);
     const flat = rows.reduce((a, r) => a + Number(r.f106 ?? 0), 0);
-    if ((up + down + flat) <= 0) throw new Error("push2 empty");
+    if (up + down + flat <= 0) return null;
     return { up, down, flat };
   }
 
+  /** 降级：新浪分页聚合。任一页 HTTP 失败 / 非数组 → 抛错（分页序列断裂＝传输失败，整 craw 作废、计退避）；全量取回但总数为 0 → null */
   async function fetchSina() {
     const SINA_BASE = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData";
     const NODES = ["sh_a", "sz_a"];
@@ -84,8 +88,28 @@ export function createBreadth({ fetchImpl = fetch, now = () => Date.now(), diag 
       if (p > 0) up++; else if (p < 0) down++; else flat++;
     }
     const total = up + down + flat;
-    if (total <= 0) throw new Error("sina empty");
+    if (total <= 0) return null;
     return { up, down, flat };
+  }
+
+  const LEGS = [
+    { name: "push2", account: { provider: "push2", market: "cn", ns: "breadth", key: "breadth" }, fetch: fetchPush2 },
+    { name: "sina", account: { provider: "sina", market: "cn", ns: "breadth", key: "breadth" }, fetch: fetchSina },
+  ];
+
+  /** 两腿依次经取数闸：有数据即返；传输失败 / 退避跳过 / 无数据 → 交下腿。全腿未果 → failed=末腿错误 */
+  async function collect() {
+    let last = null;
+    for (const leg of LEGS) {
+      try {
+        const r = await gate.run(leg.account, leg.fetch, { cache: false });
+        if (r) return { data: r, source: leg.name };
+        last = new Error(leg.name + " no-data");
+      } catch (e) {
+        last = e;
+      }
+    }
+    return { failed: last };
   }
 
   async function get() {
@@ -99,52 +123,29 @@ export function createBreadth({ fetchImpl = fetch, now = () => Date.now(), diag 
       }
       // 其余（开市 TTL 满龄 / 闭市跨交易日）→ 取数：闭市补取一次即冻结
     }
-    if (t < backoffUntil) {
-      return { breadth: cache?.data ?? null, error: cache ? null : "backoff-breadth" };
-    }
-    if (inflight) return inflight;                         // 在途合并：多客户端/多 tick 一轮上游
-    const task = (async () => {
-      try {
-        try {
-          const { up, down, flat } = await fetchPush2();
-          return settle({ up, down, flat, source: "push2" });
-        } catch (push2Err) {
-          const { up, down, flat } = await fetchSina();
-          return settle({ up, down, flat, source: "sina" });
-        }
-      } catch (allErr) {
-        return settle(null, allErr);   // 全源失败：退避记账 + 回旧快照（不 throw，get 恒应答）
-      }
-    })();
-    inflight = task;
-    try { return await task; } finally { if (inflight === task) inflight = null; }
+    // 在途合并由取数闸按腿提供（多客户端/多 tick 一轮上游）；退避窗内的腿直接跳过
+    const r = await collect();
+    if (r.data) return settle(r.data, r.source);
+    // 有旧快照 → 回退且无 error；无缓存 → error 置位（退避记账与 provider.fail 诊断已在取数闸）
+    return { breadth: cache?.data ?? null, error: cache ? null : String(r.failed?.message ?? r.failed ?? "all sources failed") };
   }
 
-  /** 取数结算：r=两腿成功结果 → 清退避写缓存；r=null（全源失败）→ 计退避回旧快照（无缓存→error 置位） */
-  function settle(r, allErr) {
-    if (r) {
-      failures = 0;
-      backoffUntil = 0;
-      const total = r.up + r.down + r.flat;
-      const data = {
-        up: r.up, down: r.down, flat: r.flat, total,
-        upRatio: Math.round((r.up / total) * 100),
-        date: tradingDateOf(now()),
-        fetchedAt: now(),
-        source: r.source,
-      };
-      cache = { data, at: now() };
-      return { breadth: data, error: null };
-    }
-    failures += 1;
-    backoffUntil = now() + backoffMs();
-    try { diag?.({ ev: "breadth.fail", error: String(allErr?.message ?? allErr ?? "all sources failed").slice(0, 120), failures }); } catch { /* 诊断不影响业务 */ }
-    return { breadth: cache?.data ?? null, error: cache ? null : String(allErr?.message ?? allErr ?? "all sources failed") };   // 有旧快照→回退且无 error；无缓存→error 置位
+  /** 取数成功结算：清账在闸（成功即清零），本层只写快照（date 取数据交易日——日期线索真实性的前提） */
+  function settle(r, source) {
+    const total = r.up + r.down + r.flat;
+    const data = {
+      up: r.up, down: r.down, flat: r.flat, total,
+      upRatio: Math.round((r.up / total) * 100),
+      date: tradingDateOf(now()),
+      fetchedAt: now(),
+      source,
+    };
+    cache = { data, at: now() };
+    return { breadth: data, error: null };
   }
 
-  function health() {
-    return { failures, backoffRemainMs: Math.max(0, backoffUntil - now()) };
-  }
+  /** 两腿账本（取数闸两层契约：provider → market → { failures, backoffRemainMs, ... }），经 /health 并列透出 */
+  const health = () => gate.health();
 
   return { get, health };
 }

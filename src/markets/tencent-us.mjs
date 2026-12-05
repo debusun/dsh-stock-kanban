@@ -4,8 +4,11 @@
  * 2026-11-13 实测：qt.gtimg.cn/q=usAAPL,usNVDA 一次批量返回完整报价，字段与 A 股同序
  * （3 现价 4 昨收 5 今开 33 高 34 低 31 涨跌额 32 涨跌% 36 量 37 额），美股行情时间为美东本地时间
  * （字段 30，形如 "2026-11-12 16:00:01"）。换算须走 America/New_York（EST/EDT 随时段变化）。
- * 腾讯不提供美股 K 线/分时的完整数据，本适配器只服务快照；K 线与分时仍走东方财富。
+ * 腾讯不提供美股分时的完整数据（minute/query 对 usAAPL 只回最新 1 个点，2026-11-16 盘中复核定谳）；
+ * 本适配器服务快照与美股 K 线备源（fqkline + 交易所后缀逐个探测；fetchKline 2026-12-05 自 us-detail 并入行情链）；分时不服务。
  */
+
+import { indexOfCode } from "../identity.mjs";
 
 const BATCH_HOST = "https://qt.gtimg.cn";
 const TIMEOUT_MS = 8000;
@@ -96,4 +99,74 @@ export async function fetchBatchSnapshots(codes) {
     text = buf.toString("utf8");
   }
   return parseUsSnapshot(text);
+}
+
+const KLINE_TIMEOUT_MS = 10000; // K 线沿用并入前的 10s（快照 8s）
+const KLINE_HOST = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=";
+const KLINE_INDEX_HOST = "https://web.ifzq.gtimg.cn/appstock/app/kline/kline?param=";
+const EXCHANGE_SUFFIXES = [".OQ", ".N", ".AM"];
+const KLINE_COUNT = { day: 180, week: 150, month: 120 };
+const KLINE_MIN_ROWS = 5;
+
+/**
+ * 美股 K 线（原始价，adjust='none'）——美股 K 线链备源（EM → 腾讯，GLOSSARY）。
+ * 实测（2026-11-13）：fqkline 必须带交易所后缀（usNVDA.OQ 回 180 根升序；无后缀 usNVDA 只回 2 根），
+ * 后缀按 .OQ → .N → .AM 逐个探测、成功后记住——memo（Map：ticker → 后缀）由调用方持有并经参数下发
+ * （提供方内部记忆，本模块无模块级状态）。指数（DJI/IXIC/INX）走裸 kline 端点 + 点号格式（us.IXIC），
+ * fqkline 对指数只回 1 根（实测）。跨拆股日的周 K / 月 K 会出现断点，界面据 adjust='none' 如实标注。
+ * 错误口径与 eastmoney kline 同形：HTTP 失败 / 网络错误 → fetch-failed；行数不足或无数据 → no-data。
+ */
+export async function fetchKline(code, period = "day", { memo } = {}) {
+  const ticker = String(code ?? "").replace(/^us/i, "").toUpperCase().split(".")[0];
+  const count = KLINE_COUNT[period] ?? 180;
+  const remembered = memo?.get(ticker);
+  // 指数：裸 kline 端点 + 点号格式 us.IXIC；个股：fqkline + 交易所后缀逐个探测（无后缀只回 2 根）
+  const isIndex = indexOfCode("us", code) !== null;
+  const candidates = isIndex ? [""] : remembered ? [remembered] : EXCHANGE_SUFFIXES;
+  let lastError = "no-data";
+  for (const suffix of candidates) {
+    const sym = isIndex ? "us." + ticker : "us" + ticker + suffix;
+    let json;
+    try {
+      const klineUrl = isIndex
+        ? KLINE_INDEX_HOST + sym + "," + period + ",,," + count
+        : KLINE_HOST + sym + "," + period + ",,," + count + ",qfq";
+      const res = await fetch(klineUrl, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(KLINE_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        lastError = "fetch-failed";
+        continue;
+      }
+      json = await res.json();
+    } catch {
+      lastError = "fetch-failed";
+      continue;
+    }
+    const rows = json?.data?.[sym]?.[period];
+    if (!Array.isArray(rows)) {
+      lastError = "no-data";
+      continue;
+    }
+    const candles = [];
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length < 6) continue;
+      const time = String(row[0]).slice(0, 10);
+      const open = parseFloat(row[1]);
+      const close = parseFloat(row[2]);
+      const high = parseFloat(row[3]);
+      const low = parseFloat(row[4]);
+      const volume = parseFloat(row[5]) || 0;
+      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(time) || ![open, close, high, low].every(Number.isFinite)) continue;
+      candles.push({ time, open, high, low, close, volume });
+    }
+    if (candles.length < KLINE_MIN_ROWS) {
+      lastError = "no-data";
+      continue;
+    }
+    memo?.set(ticker, suffix);
+    return { candles, adjust: "none", error: null };
+  }
+  return { candles: [], adjust: null, error: lastError };
 }

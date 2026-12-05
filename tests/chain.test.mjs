@@ -107,3 +107,12 @@ test("health()：顶层 provider 键恒在（未触达=空对象占位），mark
   assert.equal(h.a.cn.failures, 0);
   assert.equal(typeof h.a.cn.lastOkAt, "number");
 });
+
+test("runChain：显式 order 选项选序（图表链序表由调用方下发）；表外名字跳过", async () => {
+  const a = counting("a", new Map([["x", q(10)]]));
+  const b = counting("b", new Map([["x", q(20)]]));
+  const chain = createChain({ providers: [a, b] });
+  const out = await chain.runChain("cn", "t", ["x"], (p, c) => p.fetch(c), { validate: (v) => v && v.price > 0, order: ["ghost", "b", "a"] });
+  assert.equal(out.get("x").source, "b", "order 给定时按其选序，而非 providers 排列；表外名字跳过");
+  assert.equal(a.calls(), 0, "首源已供数，次源不打");
+});
