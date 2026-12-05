@@ -1,5 +1,6 @@
 /**
  * 行情链单一权威（ADR-0007）：数据化链表 + 提供方注册 + attempt 注入 runner。
+ * 快照链序 CHAINS 与图表链序 CHART_CHAINS（取数形态 → 市场）同为内置链的唯一权威；提供方对象可带 kline / minute 图表腿。
  * 记账（TTL 缓存 / 在途合并 / 失败计数与指数退避）由取数闸执掌（src/fetch-gate.mjs，ADR-0007 补章）——
  * 本模块只管链序、补位与 per-row 语义；chain 对外接口 { runChain, health, now } 不变。
  *
@@ -22,6 +23,10 @@ import { handles as okxHandles, fetchBatchSnapshots as okxBatch } from "./okx.mj
 import { handles as sinaHandles, fetchBatchSnapshots as sinaBatch } from "./sina.mjs";
 import { handles as binanceHandles, fetchBatchSnapshots as binanceBatch } from "./binance.mjs";
 import { createFetchGate } from "../fetch-gate.mjs";
+import { fetchKline as tencentKline, fetchMinuteDetail as tencentMinute } from "./tencent.mjs";
+import { fetchKline as emKline, fetchMinuteDetail as emMinute } from "./eastmoney.mjs";
+import { fetchKline as okxKline, fetchMinuteDetail as okxMinute } from "./okx.mjs";
+import { fetchKline as binanceKline, fetchMinuteDetail as binanceMinute } from "./binance.mjs";
 
 /** 快照链序（顺序即优先级） */
 export const CHAINS = {
@@ -31,14 +36,33 @@ export const CHAINS = {
   crypto: ["okx", "binance"], // 2026-11-17 ③：crypto 补 binance 备源，终结 OKX 单源（钢人评审）
 };
 
+/**
+ * 图表链序（取数形态 → 市场 → 提供方名；顺序即优先级）。与 CHAINS 同为内置链的唯一权威——
+ * 补一条图表腿 = 改本表一处 + 对应 markets 模块。cn/hk/crypto 四行逐字沿用并入前 routes attempt 表的实际生效序
+ * （crypto 含 tencent/eastmoney：与 GLOSSARY「加密链 OKX → Binance」存在既有漂移，本次零变化保留，另案）。
+ */
+export const CHART_CHAINS = {
+  kline: {
+    cn: ["tencent", "eastmoney"],
+    hk: ["tencent", "eastmoney"],
+    crypto: ["tencent", "eastmoney", "okx", "binance"],
+  },
+  minute: {
+    cn: ["tencent", "eastmoney"],
+    hk: ["tencent", "eastmoney"],
+    crypto: ["tencent", "eastmoney", "okx", "binance"],
+  },
+};
+
+/** 提供方表：handles / fetch / quoteTime 服务快照链；可选 kline(code, period, opts) / minute(code, opts) 服务图表链（取数形态，GLOSSARY） */
 const BUILT_IN_PROVIDERS = [
-  { name: "tencent", handles: tencentHandles, fetch: tencentBatch, quoteTime: tencentQuoteTime },
-  { name: "eastmoney", handles: emHandles, fetch: emBatch, quoteTime: null },
+  { name: "tencent", handles: tencentHandles, fetch: tencentBatch, quoteTime: tencentQuoteTime, kline: (code, period) => tencentKline(code, period), minute: (code) => tencentMinute(code) },
+  { name: "eastmoney", handles: emHandles, fetch: emBatch, quoteTime: null, kline: (code, period, { market } = {}) => emKline(code, period, { adjust: market === "hk" ? "none" : "qfq" }), minute: (code) => emMinute(code) }, // EM 腿复权口径：hk fqt=0（对齐腾讯实际输出），cn/us fqt=1
   { name: "tencent-us", handles: tencentUsHandles, fetch: tencentUsBatch, quoteTime: tencentUsQuoteTime },
   { name: "yahoo", handles: yahooHandles, fetch: yahooBatch, quoteTime: null },
-  { name: "okx", handles: okxHandles, fetch: okxBatch, quoteTime: null },
+  { name: "okx", handles: okxHandles, fetch: okxBatch, quoteTime: null, kline: (code, period) => okxKline(code, period), minute: (code) => okxMinute(code) },
   { name: "sina", handles: sinaHandles, fetch: sinaBatch, quoteTime: null }, // quoteTimeMs 已在 parser 内按东八区解析
-  { name: "binance", handles: binanceHandles, fetch: binanceBatch, quoteTime: null }, // quoteTimeMs 在行内（closeTime）
+  { name: "binance", handles: binanceHandles, fetch: binanceBatch, quoteTime: null, kline: (code, period) => binanceKline(code, period), minute: (code) => binanceMinute(code) }, // quoteTimeMs 在行内（closeTime）
 ];
 
 export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, backoffBaseMs = 30 * 1000, backoffMaxMs = 5 * 60 * 1000, providers = BUILT_IN_PROVIDERS } = {}) {
@@ -47,12 +71,14 @@ export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, b
   // 原样迁出；本模块只管链序、补位与 per-row 语义，chain 对外接口 { runChain, health, now } 不变。
   const gate = createFetchGate({ now, diag, backoffBaseMs, backoffMaxMs });
 
-  async function runChain(market, ns, codes, attempt, { validate, supports, cache = true } = {}) {
+  async function runChain(market, ns, codes, attempt, { validate, supports, cache = true, order } = {}) {
     if (typeof validate !== "function") throw new Error("validate-required");
     const sup = supports ?? ((p) => p.handles(market));
-    const order = (providers === BUILT_IN_PROVIDERS
-      ? (CHAINS[market] ?? []).map((n) => byName.get(n)).filter(Boolean)
-      : providers.filter((p) => sup(p)));
+    // 链序：显式 order（图表链序表 CHART_CHAINS 由调用方下发）＞ 内置表 CHAINS[market] ＞ 注入表排列
+    const orderNames = order ?? (providers === BUILT_IN_PROVIDERS ? (CHAINS[market] ?? []) : null);
+    const sequence = orderNames
+      ? orderNames.map((n) => byName.get(n)).filter(Boolean)
+      : providers.filter((p) => sup(p));
 
     const out = new Map();
     const firstFail = new Map(); // code → 首个失败/丢弃源（ADR-0007 §fallbackFrom，镜像旧 §12.46 口径）
@@ -63,7 +89,7 @@ export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, b
     let pending = [...codes];
     for (const code of codes) out.set(code, { ok: false, value: null, quoteTime: null, source: null, fallbackFrom: null, error: null, errorKind: "no-data" });
 
-    for (const provider of order) {
+    for (const provider of sequence) {
       if (!sup(provider)) continue;
       if (pending.length === 0) break;
       let rows = null;

@@ -95,9 +95,10 @@ function note(row) {
   }
 }
 
-export function createRoutes({ store, quotes, chain, logger, trust, diag, breadth } = {}) {
+export function createRoutes({ store, quotes, charts, chain, logger, trust, diag, breadth } = {}) {
   if (!chain) throw new Error("chain-required: createRoutes({ ..., chain })——添加校验与 K线/分时备源已收拢 chain.mjs（ADR-0007）");
-  deps = { store, quotes, chain, logger: logger ?? console, diag: diag ?? null, breadth };
+  if (!charts) throw new Error("charts-required: createRoutes({ ..., charts })——K线/分时取数经 chart.mjs 编排（ADR-0007 补章）");
+  deps = { store, quotes, charts, chain, logger: logger ?? console, diag: diag ?? null, breadth };
   /**
    * route.status 日志门（P1-6，2026-11-13）：同 path+status 两分钟内最多一行，重复只计 dropped——
    * 死上游不再刷屏（纪律参考 dsh-market-lens 的 route.status gate，MIT，见 NOTICE）。
@@ -338,34 +339,6 @@ async function quotesRoute(req, res) {
   sendJson(res, 200, { rev: deps.store.rev, rows: rowsById, providers: deps.quotes.health() });
 }
 
-/**
- * 快照锚定量纲自适应（§12.53，评审 F2 收口）：腾讯 fqkline 上游在 手↔股 间跨窗口翻转
- * （§12.52 F2：HEAD 窗口 sh600519/bj920000 原生股、前缀启发式 ×100 过缩放 100×；sh688111 1×），
- * 前缀启发式（klineVolumeToShares）无法自证。快照量（f36，§12.47 口径=股）为稳定锚：
- * 日 K 末根量 / 快照量 ≈100 → ÷100 回正；≈0.01 → ×100；其余（≈1/快照缺/量 0）不动。
- * 仅 cn/hk 的 tencent/eastmoney 腿 + 日 K 生效（us/crypto 量纲另系）；锚定失败静默保持原响应
- * （前缀启发式兜底），每次纠偏发 diag kline.volume.anchor 供审计。
- */
-async function anchorKlineVolume(symbol, period, packed) {
-  const { result, source } = packed;
-  if (result?.error || !Array.isArray(result?.candles) || result.candles.length === 0) return result;
-  if (period !== "day" || (symbol.market !== "cn" && symbol.market !== "hk")) return result;
-  if (source !== "tencent" && source !== "eastmoney") return result;
-  try {
-    const rows = await deps.quotes.getQuotes([symbol]);
-    const snapVol = [...rows.values()][0]?.quote?.volume ?? null;
-    const last = result.candles[result.candles.length - 1];
-    if (!snapVol || !last?.volume) return result;
-    const ratio = last.volume / snapVol;
-    const scale = ratio >= 50 && ratio <= 200 ? 0.01 : ratio >= 0.005 && ratio <= 0.02 ? 100 : 1;
-    if (scale === 1) return result;
-    note({ ev: "kline.volume.anchor", market: symbol.market, code: symbol.code, source, ratio: Number(ratio.toFixed(3)), scale });
-    return { ...result, candles: result.candles.map((c) => ({ ...c, volume: Math.round(c.volume * scale) })) };
-  } catch {
-    return result;
-  }
-}
-
 async function klineRoute(req, res) {
   const q = queryOf(req);
   const symbol = deps.store.getSymbol(q.get("id") ?? "");
@@ -374,14 +347,10 @@ async function klineRoute(req, res) {
     sendJson(res, 404, { error: "symbol-not-found" });
     return;
   }
-  let packed;
-  if (symbol.market === "us") {
-    const adapter = await adapterFor(symbol.market);
-    packed = { result: await adapter.fetchKline(symbol.code, period, { note }), source: "us-detail" }; // us 自管链（ADR-0007；note → 各腿 diag）
-  } else {
-    packed = await chartResult("kline", symbol, period); // cn/hk/crypto 查链表（ADR-0007）
-  }
-  const result = await anchorKlineVolume(symbol, period, packed); // 快照锚定量纲自适应（§12.53）
+  // us 仍走 us-detail 自管链（ADR-0007 暂缓项，第二步并入 chart 服务）；cn/hk/crypto 经 chart 服务（量纲锚定、有效性、错误映射在其内）
+  const result = symbol.market === "us"
+    ? await (await adapterFor(symbol.market)).fetchKline(symbol.code, period, { note })
+    : await deps.charts.kline(symbol, period);
   sendJson(res, 200, {
     id: symbol.id,
     period,
@@ -399,16 +368,15 @@ async function minuteRoute(req, res) {
     sendJson(res, 404, { error: "symbol-not-found" });
     return;
   }
-  let packed;
+  // us 仍走 us-detail 自管链（ADR-0007 暂缓项）；cn/hk/crypto 经 chart 服务——分时 ≥2 点才供数（§12.35），失败形状 points 恒 []
+  let result;
   if (symbol.market === "us") {
-    const adapter = await adapterFor(symbol.market);
-    packed = { result: await adapter.fetchMinuteDetail(symbol.code, { note }), source: "us-detail" }; // us 自管链（ADR-0007；note → 各腿 diag）
+    result = await (await adapterFor(symbol.market)).fetchMinuteDetail(symbol.code, { note });
+    // 空分时不得伪装成功（§12.35）：us 自管链可能回单点，路由侧改判 no-data（并入 chart 服务后由有效性判定承担）
+    if (!result.error && (!Array.isArray(result.points) || result.points.length < 2)) result = { ...result, points: Array.isArray(result.points) ? result.points : [], error: "no-data" };
   } else {
-    packed = await chartResult("minute", symbol); // cn/hk/crypto 查链表（ADR-0007）
+    result = await deps.charts.minute(symbol);
   }
-  const result = packed.result;
-  // 空分时不得伪装成功（§12.35 用户反馈：上证指数间歇性空白）：点位不足 2 个按 no-data 上报，客户端据此走休市/错误提示并可重试
-  if (!result.error && (!Array.isArray(result.points) || result.points.length < 2)) result = { ...result, points: Array.isArray(result.points) ? result.points : [], error: "no-data" };
   sendJson(res, 200, {
     id: symbol.id,
     date: result.date,
@@ -423,76 +391,6 @@ async function minuteRoute(req, res) {
 /** us 详情自管链（ADR-0007：us-detail 内部 EM→腾讯/Yahoo 维持原样）；cn/hk/crypto 走 chain.runChain（chartResult） */
 async function adapterFor(market) {
   return import("./markets/us-detail.mjs");
-}
-
-/* ---- K线/分时入链（ADR-0007 Task 6）：cn/hk/crypto 查链表逐源补位，EM 腿按市场给复权口径 ---- */
-
-/** K线 attempt 表：EM hk 腿 fqt=0（对齐腾讯实际输出 day/none）、cn 腿 fqt=1（与腾讯 qfqday 同口径） */
-async function klineAttemptTable(market) {
-  const tencent = await import("./markets/tencent.mjs");
-  const eastmoney = await import("./markets/eastmoney.mjs");
-  const table = {
-    tencent: async (code, period) => tencent.fetchKline(code, period),
-    eastmoney: async (code, period) => eastmoney.fetchKline(code, period, { adjust: market === "hk" ? "none" : "qfq" }),
-  };
-  if (market === "crypto") {
-    const okx = await import("./markets/okx.mjs");
-    table.okx = async (code, period) => okx.fetchKline(code, period);
-    const binance = await import("./markets/binance.mjs"); // 2026-11-17 ③：crypto K线备源
-    table.binance = async (code, period) => binance.fetchKline(code, period);
-  }
-  return table;
-}
-
-/** 分时 attempt 表（trends2/腾讯 minute/okx 分时） */
-async function minuteAttemptTable(market) {
-  const tencent = await import("./markets/tencent.mjs");
-  const eastmoney = await import("./markets/eastmoney.mjs");
-  const table = {
-    tencent: async (code) => tencent.fetchMinuteDetail(code),
-    eastmoney: async (code) => eastmoney.fetchMinuteDetail(code),
-  };
-  if (market === "crypto") {
-    const okx = await import("./markets/okx.mjs");
-    table.okx = async (code) => okx.fetchMinuteDetail(code);
-    const binance = await import("./markets/binance.mjs"); // 2026-11-17 ③：crypto 分时备源
-    table.binance = async (code) => binance.fetchMinuteDetail(code);
-  }
-  return table;
-}
-
-/**
- * cn/hk/crypto 图表经链取数：attempt 抛错=传输失败（fetch-failed 形态抛出，gate 记账/退避/补位），
- * validate 不过=无数据（交下源）；全链失败按 errorKind 映射回既有响应字段（形状逐字段不变）。
- */
-async function chartResult(kind, symbol, period = "day") {
-  const table = kind === "kline" ? await klineAttemptTable(symbol.market) : await minuteAttemptTable(symbol.market);
-  const attempt = async (provider, codes) => {
-    const fn = table[provider.name];
-    const out = new Map();
-    for (const code of codes) {
-      const r = await fn(code, period);
-      if (r?.error === "fetch-failed") throw new Error(r.errorDetail ?? "fetch-failed");
-      out.set(code, r);
-    }
-    return out;
-  };
-  const validate = (r) => r && !r.error && (kind === "kline"
-    ? (Array.isArray(r.candles) && r.candles.length > 0)
-    : (Array.isArray(r.points) && r.points.length >= 2));
-  const cells = await deps.chain.runChain(symbol.market, kind === "kline" ? "kline:" + period : "minute", [symbol.code], attempt, {
-    validate,
-    supports: (p) => p.name in table,
-    cache: false, // 图表旧行为零缓存（§12.35：退化答案不得冻住下一拍轮询）；退避/在途合并仍生效
-  });
-  const cell = cells.get(symbol.code);
-  if (cell?.ok) return { result: cell.value, source: cell.source };
-  const error = cell?.errorKind === "transport" ? "fetch-failed" : (cell?.value?.error ?? "no-data"); // 保留末源错误码（api-error/invalid-code 不吞）
-  const errorDetail = cell?.errorKind === "transport" ? (cell.error ?? null) : (cell?.value?.errorDetail ?? null);
-  const result = kind === "kline"
-    ? { candles: [], adjust: cell?.value?.adjust ?? null, error, errorDetail }
-    : { date: cell?.value?.date ?? null, prevClose: cell?.value?.prevClose ?? null, points: [], error, errorDetail };
-  return { result, source: null };
 }
 
 function exportRoute(_req, res) {

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../src/store.mjs";
 import { createQuoteService } from "../src/quotes.mjs";
+import { createChartService } from "../src/markets/chart.mjs";
 import { createChain } from "../src/markets/chain.mjs";
 import { createRoutes } from "../src/routes.mjs";
 import { createTrustGuard } from "../src/access.mjs";
@@ -24,7 +25,8 @@ async function startServer({ trust, logger, diag, chain, breadth } = {}) {
   await store.init();
   await store.addSymbol(SYM);
   const quotes = createQuoteService({ chain: createChain({}) });
-  const routes = createRoutes({ store, quotes, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
+  const charts = createChartService({ chain: createChain({}), quotes });
+  const routes = createRoutes({ store, quotes, charts, chain: chain ?? createChain({}), logger: logger ?? { info() {}, warn() {} }, trust, diag, breadth: breadth ?? { get: async () => ({ breadth: null, error: null }), health: () => ({}) } });
   const server = http.createServer((req, res) => {
     const route = routes.find((r) => r.path === (req.url ?? "").split("?")[0]);
     if (!route) { res.writeHead(404); res.end("not found"); return; }

@@ -14,6 +14,7 @@
 
 import { Store } from "./store.mjs";
 import { createQuoteService } from "./quotes.mjs";
+import { createChartService } from "./markets/chart.mjs";
 import { createChain } from "./markets/chain.mjs";
 import { createTrustGuard } from "./access.mjs";
 import { createRoutes, PREFIX } from "./routes.mjs";
@@ -59,12 +60,13 @@ export async function apply(ctx, config = {}) {
   const chain = createChain({ diag: (row) => diag.append(row) }); // 行情链单一权威（ADR-0007）：记账/退避/缓存 + provider.fail 诊断
   const breadth = createBreadth({ diag: (row) => diag.append(row) }); // 涨跌家数采集器（ADR-0010 修订 v1.2）：不经行情链编排，自持取数闸账本（共用机制、不共享退避状态）
   const quotes = createQuoteService({ chain });
+  const charts = createChartService({ chain, quotes, diag: (row) => diag.append(row) }); // 图表取数（K线/分时）经行情链编排（ADR-0007 补章）：同一枚 chain，与快照腿共账
 
   let disposeRoutes = null;
   try {
     const webServer = ctx.webServer;
     const trust = createTrustGuard(ctx, logger); // 全路由官方信任检查（DNS rebinding 免疫）
-    const disposers = createRoutes({ store, quotes, chain, logger, trust, diag, breadth }).map((route) =>
+    const disposers = createRoutes({ store, quotes, charts, chain, logger, trust, diag, breadth }).map((route) =>
       webServer.register({ kind: "exact", path: route.path, handler: route.handler }));
     disposeRoutes = () => { for (const d of disposers) { try { d(); } catch { /* 幂等 */ } } };
   } catch (e) {
