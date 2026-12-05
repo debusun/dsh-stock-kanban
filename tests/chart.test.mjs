@@ -132,14 +132,15 @@ test("后处理：美股指数 K 线一律不复权（adjust 覆写 none）；cn
   assert.ok(events.some((e) => e.ev === "kline.volume.anchor" && e.scale === 0.01), "每次纠偏发 kline.volume.anchor");
 });
 
-test("crypto 图表链序沿用并入前实际生效序（腾讯→EM→OKX→币安；零变化，与 GLOSSARY 加密链的漂移另案）", async () => {
-  const tx = provider("tencent", { k: () => ({ candles: [], adjust: null, error: "no-data" }) });
+test("crypto 图表链序 = OKX → 币安（并入前实际生效序，与 GLOSSARY「加密链」一致）；腾讯、EM 不被问", async () => {
+  const tx = provider("tencent", { k: () => ({ candles: [], adjust: null, error: "no-data" }), m: () => ({ ...minute(1) }) });
   const em = provider("eastmoney", { k: () => ({ candles: [], adjust: null, error: "not-found" }) });
-  const okx = provider("okx", { k: kline(3) });
-  const bn = provider("binance", { k: kline(9) });
+  const okx = provider("okx", { k: kline(3), m: minute(5) });
+  const bn = provider("binance", { k: kline(9), m: minute(9) });
   const { charts } = service([tx, em, okx, bn]);
-  const r = await charts.kline({ id: "crypto:BTC-USDT", market: "crypto", code: "BTC-USDT" }, "day");
-  assert.equal(r.candles.length, 3, "OKX 供数");
-  assert.equal(tx.calls.kline + em.calls.kline, 2, "腾讯、EM 先被问过（并入前即如此）");
-  assert.equal(bn.calls.kline, 0, "已供数不再问下腿");
+  const BTC = { id: "crypto:BTC-USDT", market: "crypto", code: "BTC-USDT" };
+  assert.equal((await charts.kline(BTC, "day")).candles.length, 3, "K 线：OKX 供数");
+  assert.equal((await charts.minute(BTC)).points.length, 5, "分时：OKX 供数");
+  assert.equal(tx.calls.kline + tx.calls.minute + em.calls.kline + em.calls.minute, 0, "腾讯、EM 不服务 crypto：零调用（并入前 CHAINS.crypto 序列即只有 OKX、币安）");
+  assert.equal(bn.calls.kline + bn.calls.minute, 0, "已供数不再问下腿");
 });

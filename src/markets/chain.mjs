@@ -41,8 +41,9 @@ export const CHAINS = {
 
 /**
  * 图表链序（取数形态 → 市场 → 提供方名；顺序即优先级）。与 CHAINS 同为内置链的唯一权威——
- * 补一条图表腿 = 改本表一处 + 对应 markets 模块。cn/hk/crypto 四行逐字沿用并入前 routes attempt 表的实际生效序
- * （crypto 含 tencent/eastmoney：与 GLOSSARY「加密链 OKX → Binance」存在既有漂移，本次零变化保留，另案）。
+ * 补一条图表腿 = 改本表一处 + 对应 markets 模块。cn/hk/crypto 六行逐字对齐并入前 runChain 的实际生效序
+ * （内置表按 CHAINS[market] 选序、再与 attempt 表求交：crypto 仅 OKX → 币安，与 GLOSSARY「加密链」一致；
+ * 旧 attempt 表里的腾讯 / EM 对 crypto 是「表内有、序列里无」的死条目——评审 Q2 纠正，2026-12-05）。
  * 美股两行 = GLOSSARY「美股分时链」（EM trends2 → 雪球 → Yahoo 1 分钟）与「K 线链 EM → 腾讯」。
  */
 export const CHART_CHAINS = {
@@ -50,13 +51,13 @@ export const CHART_CHAINS = {
     cn: ["tencent", "eastmoney"],
     hk: ["tencent", "eastmoney"],
     us: ["eastmoney", "tencent-us"],
-    crypto: ["tencent", "eastmoney", "okx", "binance"],
+    crypto: ["okx", "binance"],
   },
   minute: {
     cn: ["tencent", "eastmoney"],
     hk: ["tencent", "eastmoney"],
     us: ["eastmoney", "xueqiu", "yahoo"],
-    crypto: ["tencent", "eastmoney", "okx", "binance"],
+    crypto: ["okx", "binance"],
   },
 };
 
