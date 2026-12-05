@@ -87,6 +87,7 @@
 | 12.73 | 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版） |
 | 12.74 | 取数闸抽出 + 涨跌家数逐腿退避（ADR-0007 补章 / ADR-0010 修订 v1.2，2026-12-05，未发版；判据红转绿 + 全量 544/544；活体验证闭环——push2 502 记账进退避） |
 | 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555→556→561；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效；评审 Q2 crypto 链序纠正已重新部署并活体验证——tencent 恒未触达；评审 Q6/Q7 五条计划外建议落地） |
+| 12.76 | v0.3.16 发版（§12.74/§12.75 攒批收口：取数闸 + 逐腿退避 + 图表链统一 + 评审修复 + 五条建议；服务端 8 文件 ±，测试 544→561，双轮评审闭环） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1241,3 +1242,11 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **纠错活体验证（2026-12-05 17:0x，Q2 修正重新热部署 + 重启后，只读 GET 单发）**：重启后账本全新——基线 `tencent: {}`、`okx: {}` 全未触达（EM 仅有美股快照轮询旧账）。单发 `GET /kline?id=crypto:BTC-USDT&period=day` → 200 / 0.07s / 180 根（OKX 供数）；复读账本：`okx.crypto` lastOkAt 置位、`binance: {}` 未触达、**`tencent: {}` 恒未触达**——错序代码会先触达腾讯 / EM 再到 OKX，本读数即改表生效的直接证据。装机目录 `CHART_CHAINS` 读数 `crypto: ["okx","binance"]`（部署后 node 直读）。
 - **计划外建议落地（2026-12-05，主人拍板「五条追加完成后再 push」；`df01de8` / `6b6d6e7` / `8a7e71f`）**：① ci-parity 在 npm test 后重建产物并 `git diff --exit-code`（新鲜度门禁）；② AGENTS「改 client/ 后必跑 build」扩写到 `src/{identity,model,portfolio,sessions}.mjs`；③ 新守卫 `tests/chart-guards.test.mjs`（CHART_CHAINS / CHAINS 引用的每个 (提供方, 形态) 都有对应腿——`BUILT_IN_PROVIDERS` 导出为最小接口加法）；④ 新守卫 `tests/host-wiring.test.mjs`（host 源码接线形态：chain 只装配一次、quotes 与 charts 收同一实例——变异可证不守卫时 Yahoo 被打两次）；⑤ Q7 小项——`CHART_CHAINS` 缺市场的链序行 fail-fast（`chart-chain-missing`，不再静默回落快照链序）、备忘 key 补 market 维度；「chart-us『①共账』中间提交空转绿」属历史提交形态备注，只登记不改史。阶段计数 556 → **561**（+1 fail-fast 用例、+2 链序守卫、+2 装配守卫）。
 - **主人点验回填**：重启经主人同意；活体读数由 agent 只读 GET 取证（见上条）；面板内美股图表目验未做。
+
+## 12.76 v0.3.16 发版（§12.74/§12.75 攒批收口，2026-12-05）
+
+- **内容**：自 v0.3.15 起 24 笔（含本发版笔）——取数闸抽出与涨跌家数逐腿退避（§12.74）、图表链统一：美股自管链并入行情链与四条行为变化（§12.75）、评审 Q1–Q7 全闭环与五条计划外建议落地。运行时面：服务端 8 文件（`src/` +498/−573 净减 75 行）+ `lib/client.js` 重建（minify 命名漂移，语义等价已证）；`us-detail.mjs` 退役。决策正文单一权威＝ADR-0007 补章（二）与 GLOSSARY；本节只记事件与指针。
+- **质量门**：全量 561/561（544 → 561，全程一字未改的零变化判据 + 双态探针）；两轮独立评审（Q1–Q7 闭环 + 终验 6 项，台账 `.dsh-research/review-chart-chain-scratch/ledger.md`）；活体验证两条（§12.74/§12.75 纠错各一条，只读 GET 取证）。
+- **发版链**：refresh-pools dry-run 无 diff（SZSE 抓取失败＝§12.73 已判例封禁态，数据跳过随版不带）→ bump 0.3.16 → build（`0.3.16` 注入断言过）→ `chore(release)` `199c713` → 本节 → ci-parity（含产物新鲜度门禁）→ 轻量 tag `v0.3.16` → push（pre-push 全量 + 产物新鲜度）→ `release-monitor.sh … publish.yml` 两阶段轮询。机读事实（run id / 发布时间戳 / npm 三键 / 产物 sha）不手抄——查 `gh run list` / `npm view` / release-monitor 日志。
+- **升级注意（装机者口径）**：diag 事件族变化——`chart.*.fail` 退役，图表腿失败统一 `provider.fail`（`ns=kline:<周期>` / `minute`）；`/health` 的 providers 顶层新增 `xueqiu` 占位键、新增 `breadth` 键；`us-detail.mjs` 从包中移除（升级整包替换后消失）。面板零 UI 变化。
+- **主人点验回填**：待（升级重启后面板目验：美股图表、breadth chip、crypto 图表）。
