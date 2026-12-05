@@ -347,10 +347,7 @@ async function klineRoute(req, res) {
     sendJson(res, 404, { error: "symbol-not-found" });
     return;
   }
-  // us 仍走 us-detail 自管链（ADR-0007 暂缓项，第二步并入 chart 服务）；cn/hk/crypto 经 chart 服务（量纲锚定、有效性、错误映射在其内）
-  const result = symbol.market === "us"
-    ? await (await adapterFor(symbol.market)).fetchKline(symbol.code, period, { note })
-    : await deps.charts.kline(symbol, period);
+  const result = await deps.charts.kline(symbol, period); // 全市场经 chart 服务（量纲锚定、指数覆写、有效性、错误映射在其内）
   sendJson(res, 200, {
     id: symbol.id,
     period,
@@ -368,15 +365,7 @@ async function minuteRoute(req, res) {
     sendJson(res, 404, { error: "symbol-not-found" });
     return;
   }
-  // us 仍走 us-detail 自管链（ADR-0007 暂缓项）；cn/hk/crypto 经 chart 服务——分时 ≥2 点才供数（§12.35），失败形状 points 恒 []
-  let result;
-  if (symbol.market === "us") {
-    result = await (await adapterFor(symbol.market)).fetchMinuteDetail(symbol.code, { note });
-    // 空分时不得伪装成功（§12.35）：us 自管链可能回单点，路由侧改判 no-data（并入 chart 服务后由有效性判定承担）
-    if (!result.error && (!Array.isArray(result.points) || result.points.length < 2)) result = { ...result, points: Array.isArray(result.points) ? result.points : [], error: "no-data" };
-  } else {
-    result = await deps.charts.minute(symbol);
-  }
+  const result = await deps.charts.minute(symbol); // 全市场经 chart 服务：分时 ≥2 点才供数（§12.35），失败形状 points 恒 []
   sendJson(res, 200, {
     id: symbol.id,
     date: result.date,
@@ -386,11 +375,6 @@ async function minuteRoute(req, res) {
     errorDetail: result.errorDetail ?? null,
     updatedAt: Date.now(),
   });
-}
-
-/** us 详情自管链（ADR-0007：us-detail 内部 EM→腾讯/Yahoo 维持原样）；cn/hk/crypto 走 chain.runChain（chartResult） */
-async function adapterFor(market) {
-  return import("./markets/us-detail.mjs");
 }
 
 function exportRoute(_req, res) {

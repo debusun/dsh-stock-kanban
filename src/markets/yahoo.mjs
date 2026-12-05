@@ -4,10 +4,13 @@
  * 2026-11-13 新增（多源降级链 us: 东方财富 → Yahoo）：EM push2 在部分网络不可达
  * （本机实测 https/http 均 502，push2his 集群正常）时兜底美股批量快照；顺带补齐美股
  * 行情时间戳（meta.regularMarketTime，此前美股新鲜度只能按拉取时间判定）。
- * 只服务快照（批量/详情）；K 线与分时仍走 EM 主源（push2his 域，与 push2 不同集群）。
+ * 服务快照（批量/详情）与美股分时备源（美股分时链 EM → 雪球 → Yahoo 的末腿；fetchMinuteDetail
+ * 2026-12-05 自 us-detail 并入行情链）；K 线不服务。
  * 协议知识（chart v8 无 crumb 直连 + 浏览器 UA/referer、meta 字段口径）参考
  * suifei/dsh-market-lens 的 yahoo.js（MIT，见 NOTICE.md），按本仓行形状重写。
  */
+
+import { nyDate } from "../sessions.mjs";
 
 const CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart";
 const HEADERS = {
@@ -113,4 +116,54 @@ export async function fetchBatchSnapshots(codes) {
     }
   }
   return out;
+}
+
+const MINUTE_TIMEOUT_MS = 10000; // 分时全量 1 分钟序列点数多，沿用并入前的 10s（快照 meta 仍 8s）
+
+/**
+ * 美股分时（当日或最近交易日，1 分钟）：interval=1m&range=1d——美股分时链末腿（GLOSSARY）。
+ * 错误口径与 eastmoney minute 同形：传输失败（网络 / HTTP 429、5xx / JSON 不可解析）→ fetch-failed
+ * （经行情链包装器记账退避）；其余 HTTP 错误（如 404：标的不存在或已退市）→ no-data——源有应答、
+ * 无该标的数据，不计退避；应答无点位 → no-data。昨收取 meta.chartPreviousClose；日期按纽约时区。
+ */
+export async function fetchMinuteDetail(code) {
+  const ticker = String(code ?? "").replace(/^us/i, "").toUpperCase().split(".")[0];
+  const sym = INDEX_SYMBOL[ticker] ?? ticker;
+  let res;
+  try {
+    res = await fetch(CHART_URL + "/" + encodeURIComponent(sym) + "?interval=1m&range=1d&includePrePost=false", {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(MINUTE_TIMEOUT_MS),
+    });
+  } catch (e) {
+    return { date: null, prevClose: null, points: [], error: "fetch-failed", errorDetail: String(e?.message ?? e).slice(0, 80) };
+  }
+  if (!res.ok) {
+    // 429 / 5xx = 提供方限流或故障（计退避）；其余 4xx = 该标的无数据（单标的缺失不拖垮整个提供方）
+    return { date: null, prevClose: null, points: [], error: res.status === 429 || res.status >= 500 ? "fetch-failed" : "no-data", errorDetail: "HTTP " + res.status };
+  }
+  let json;
+  try {
+    json = await res.json();
+  } catch (e) {
+    return { date: null, prevClose: null, points: [], error: "fetch-failed", errorDetail: String(e?.message ?? e).slice(0, 80) };
+  }
+  const r = json?.chart?.result?.[0];
+  const ts = Array.isArray(r?.timestamp) ? r.timestamp : [];
+  const q = r?.indicators?.quote?.[0] ?? {};
+  const points = [];
+  for (let i = 0; i < ts.length; i++) {
+    const p = q.close?.[i];
+    if (typeof ts[i] !== "number" || typeof p !== "number" || !Number.isFinite(p) || p <= 0) continue;
+    const v = q.volume?.[i];
+    points.push({ t: ts[i], p, v: typeof v === "number" && Number.isFinite(v) ? v : 0 });
+  }
+  if (points.length === 0) return { date: null, prevClose: null, points: [], error: "no-data" };
+  const pc = r?.meta?.chartPreviousClose;
+  return {
+    date: nyDate(points[0].t),
+    prevClose: typeof pc === "number" && Number.isFinite(pc) ? pc : null,
+    points,
+    error: null,
+  };
 }

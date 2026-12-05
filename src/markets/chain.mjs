@@ -27,6 +27,9 @@ import { fetchKline as tencentKline, fetchMinuteDetail as tencentMinute } from "
 import { fetchKline as emKline, fetchMinuteDetail as emMinute } from "./eastmoney.mjs";
 import { fetchKline as okxKline, fetchMinuteDetail as okxMinute } from "./okx.mjs";
 import { fetchKline as binanceKline, fetchMinuteDetail as binanceMinute } from "./binance.mjs";
+import { fetchKline as tencentUsKline } from "./tencent-us.mjs";
+import { fetchMinuteDetail as yahooMinute } from "./yahoo.mjs";
+import { fetchMinuteDetail as xueqiuMinute } from "./xueqiu.mjs";
 
 /** 快照链序（顺序即优先级） */
 export const CHAINS = {
@@ -40,16 +43,19 @@ export const CHAINS = {
  * 图表链序（取数形态 → 市场 → 提供方名；顺序即优先级）。与 CHAINS 同为内置链的唯一权威——
  * 补一条图表腿 = 改本表一处 + 对应 markets 模块。cn/hk/crypto 四行逐字沿用并入前 routes attempt 表的实际生效序
  * （crypto 含 tencent/eastmoney：与 GLOSSARY「加密链 OKX → Binance」存在既有漂移，本次零变化保留，另案）。
+ * 美股两行 = GLOSSARY「美股分时链」（EM trends2 → 雪球 → Yahoo 1 分钟）与「K 线链 EM → 腾讯」。
  */
 export const CHART_CHAINS = {
   kline: {
     cn: ["tencent", "eastmoney"],
     hk: ["tencent", "eastmoney"],
+    us: ["eastmoney", "tencent-us"],
     crypto: ["tencent", "eastmoney", "okx", "binance"],
   },
   minute: {
     cn: ["tencent", "eastmoney"],
     hk: ["tencent", "eastmoney"],
+    us: ["eastmoney", "xueqiu", "yahoo"],
     crypto: ["tencent", "eastmoney", "okx", "binance"],
   },
 };
@@ -58,11 +64,12 @@ export const CHART_CHAINS = {
 const BUILT_IN_PROVIDERS = [
   { name: "tencent", handles: tencentHandles, fetch: tencentBatch, quoteTime: tencentQuoteTime, kline: (code, period) => tencentKline(code, period), minute: (code) => tencentMinute(code) },
   { name: "eastmoney", handles: emHandles, fetch: emBatch, quoteTime: null, kline: (code, period, { market } = {}) => emKline(code, period, { adjust: market === "hk" ? "none" : "qfq" }), minute: (code) => emMinute(code) }, // EM 腿复权口径：hk fqt=0（对齐腾讯实际输出），cn/us fqt=1
-  { name: "tencent-us", handles: tencentUsHandles, fetch: tencentUsBatch, quoteTime: tencentUsQuoteTime },
-  { name: "yahoo", handles: yahooHandles, fetch: yahooBatch, quoteTime: null },
+  { name: "tencent-us", handles: tencentUsHandles, fetch: tencentUsBatch, quoteTime: tencentUsQuoteTime, kline: (code, period, { memo } = {}) => tencentUsKline(code, period, { memo }) },
+  { name: "yahoo", handles: yahooHandles, fetch: yahooBatch, quoteTime: null, minute: (code) => yahooMinute(code) },
   { name: "okx", handles: okxHandles, fetch: okxBatch, quoteTime: null, kline: (code, period) => okxKline(code, period), minute: (code) => okxMinute(code) },
   { name: "sina", handles: sinaHandles, fetch: sinaBatch, quoteTime: null }, // quoteTimeMs 已在 parser 内按东八区解析
   { name: "binance", handles: binanceHandles, fetch: binanceBatch, quoteTime: null, kline: (code, period) => binanceKline(code, period), minute: (code) => binanceMinute(code) }, // quoteTimeMs 在行内（closeTime）
+  { name: "xueqiu", handles: () => false, fetch: null, quoteTime: null, minute: (code) => xueqiuMinute(code) }, // 只服务美股分时（guest 引导），不参与快照链
 ];
 
 export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, backoffBaseMs = 30 * 1000, backoffMaxMs = 5 * 60 * 1000, providers = BUILT_IN_PROVIDERS } = {}) {
