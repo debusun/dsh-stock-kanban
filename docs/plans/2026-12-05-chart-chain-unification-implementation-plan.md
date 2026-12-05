@@ -1560,7 +1560,8 @@ test("【行为变化④】雪球只回 1 个点 → 交下腿 Yahoo（分时 �
 
 - [ ] Step 3: 运行并确认通过
 - Run: `node --check tests/chart-us.test.mjs && set -o pipefail; node scripts/run-tests.mjs tests/chart-us.test.mjs 2>&1 | grep -E "^ℹ (tests|pass|fail)|^✖|actual:|expected:"; echo "exit=${PIPESTATUS[0]}"`
-- Expected: `ℹ tests 16` / `ℹ pass 16` / `ℹ fail 0` / `exit=0`（其中【行为变化①–④】四条即 Task B1 探针的同一场景）。
+- Expected: `ℹ tests 16` / `ℹ pass 16` / `ℹ fail 0` / `exit=0`。
+  > 评审修订 2026-12-05（原陈述：「其中【行为变化①–④】四条即 Task B1 探针的同一场景」——对 ③ 不成立）：标注 ①②④ 的三条用例与 Task B1 探针 ①②④ 是同一场景；行为变化 ③ 分两条用例——「③·首窗」（原「三腿全灭」用例，等价于探针 ③）与「③·4xx 归无数据」（原误标为 ③）。后者**没有配独立红探针**，其「改动前为红」的证据是评审在旧实现上的复演：`.dsh-research/review-chart-chain-scratch/R3-probe5-404-at-5ba4105.log`（@5ba4105 的 `us-detail.fetchMinuteDetail` 对 Yahoo 404 回 `error:"fetch-failed"`，`tests 2 / pass 1 / fail 1`，红在目标断言）。
 
 ### Task B7: 阶段 B 全量与提交
 

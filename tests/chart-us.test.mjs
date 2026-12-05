@@ -9,7 +9,8 @@ import { resetSecidCacheForTests } from "../src/markets/eastmoney.mjs";
 /* 美股图表链拓扑套件（接续已删除的 us-detail.test；2026-12-05 原美股私有链并入行情链后改经 chart 服务接口）：
  * 真实提供方表 + mock 网络，全部离线。每个用例新建共用同一枚 chain 的行情 / 图表服务——图表状态全是实例态，
  * 不再需要图表模块级的 reset 钩子；雪球 guest cookie 与 EM secid 缓存仍是提供方内部记忆（模块态），用例开头清空。
- * 标注【行为变化①–④】的四条对应 ADR-0007 补章「暂缓项关闭」的四项行为变化。 */
+ * 标注【行为变化①–④】的用例对应 ADR-0007 补章「暂缓项关闭」的四项行为变化；③ 分两条用例——③·首窗（= Task B1 探针③场景）
+ * 与 ③·4xx 归无数据（红证据见 verification §12.75 的评审复演 log 指针）。 */
 
 const DAY_ROWS = [
   ["2026-11-06", "191.100", "186.640", "194.900", "185.220", "180212285.000"],
@@ -233,7 +234,7 @@ test("雪球传输失败退避期内不再打雪球（Yahoo 顶上）；diag 报
   } finally { f.restore(); }
 });
 
-test("三腿全灭：diag 齐收三条 provider.fail，errorDetail 末源优先", async () => {
+test("【行为变化③·首窗】三腿全灭：diag 齐收三条 provider.fail，errorDetail 末源优先，Yahoo 首窗 30s", async () => {
   resetProviders();
   const f = installFetch([["query1.finance.yahoo.com", yahoo429]]);
   try {
@@ -276,7 +277,7 @@ test("【行为变化②】腾讯美股 K 线腿传输失败后进退避，换�
   } finally { f.restore(); }
 });
 
-test("【行为变化③】Yahoo 4xx≠429 归无数据：不记账；error=no-data + errorDetail", async () => {
+test("【行为变化③·4xx 归无数据】Yahoo 4xx≠429 归 no-data：不记账；errorDetail 保留", async () => {
   resetProviders();
   const f = installFetch([["query1.finance.yahoo.com", () => ({ ok: false, status: 404, json: async () => ({}) })]]);
   try {
