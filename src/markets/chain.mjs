@@ -32,7 +32,7 @@ import { fetchMinuteDetail as yahooMinute } from "./yahoo.mjs";
 import { fetchMinuteDetail as xueqiuMinute } from "./xueqiu.mjs";
 
 /** 快照链序（顺序即优先级） */
-export const CHAINS = {
+const CHAINS = {
   cn: ["tencent", "eastmoney", "sina"],
   hk: ["tencent", "eastmoney"],
   us: ["eastmoney", "tencent-us", "yahoo"],
@@ -46,7 +46,7 @@ export const CHAINS = {
  * 旧 attempt 表里的腾讯 / EM 对 crypto 是「表内有、序列里无」的死条目——评审 Q2 纠正，2026-12-05）。
  * 美股两行 = GLOSSARY「美股分时链」（EM trends2 → 雪球 → Yahoo 1 分钟）与「K 线链 EM → 腾讯」。
  */
-export const CHART_CHAINS = {
+const CHART_CHAINS = {
   kline: {
     cn: ["tencent", "eastmoney"],
     hk: ["tencent", "eastmoney"],
@@ -61,7 +61,7 @@ export const CHART_CHAINS = {
   },
 };
 
-/** 提供方表：handles / fetch / quoteTime 服务快照链；可选 kline(code, period, opts) / minute(code, opts) 服务图表链（取数形态，GLOSSARY） */
+/** 提供方表：handles / fetch / quoteTime 服务快照链；可选 kline(code, period, opts) / minute(code, opts) 服务图表链（取数形态，GLOSSARY）。导出供一致性守卫与探针使用 */
 const BUILT_IN_PROVIDERS = [
   { name: "tencent", handles: tencentHandles, fetch: tencentBatch, quoteTime: tencentQuoteTime, kline: (code, period) => tencentKline(code, period), minute: (code) => tencentMinute(code) },
   { name: "eastmoney", handles: emHandles, fetch: emBatch, quoteTime: null, kline: (code, period, { market } = {}) => emKline(code, period, { adjust: market === "hk" ? "none" : "qfq" }), minute: (code) => emMinute(code) }, // EM 腿复权口径：hk fqt=0（对齐腾讯实际输出），cn/us fqt=1
@@ -72,6 +72,8 @@ const BUILT_IN_PROVIDERS = [
   { name: "binance", handles: binanceHandles, fetch: binanceBatch, quoteTime: null, kline: (code, period) => binanceKline(code, period), minute: (code) => binanceMinute(code) }, // quoteTimeMs 在行内（closeTime）
   { name: "xueqiu", handles: () => false, fetch: null, quoteTime: null, minute: (code) => xueqiuMinute(code) }, // 只服务美股分时（guest 引导），不参与快照链
 ];
+
+export { CHAINS, CHART_CHAINS, BUILT_IN_PROVIDERS };
 
 export function createChain({ now = () => Date.now(), diag, ttlMs = 10 * 1000, backoffBaseMs = 30 * 1000, backoffMaxMs = 5 * 60 * 1000, providers = BUILT_IN_PROVIDERS } = {}) {
   const byName = new Map(providers.map((p) => [p.name, p]));
