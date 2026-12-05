@@ -17,6 +17,8 @@
 ## 全局约束
 
 - 运行时零 npm 依赖；纯服务端改动——`client/` 零触碰，`lib/client.js` 零 diff、不重建产物。
+  > 评审修订 2026-12-05（Q3，重要）：本条前提有误——`client/` 五处静态 import `../src/sessions.mjs`，bundle 图另含 `src/{identity,model,portfolio}.mjs`；Task B2 给 sessions 加 `nyDate` 导出后产物即陈旧（esbuild minify 局部命名漂移，标识符归一化后逐 token 相同，无语义变化）。`git diff -- lib/client.js` 量的是「没动过」而非「新鲜」；新鲜度判据应为「重建后 diff 为空」。已重建入库（chore 提交）。
+  > 评审修订 2026-12-05（Q2，阻断）：「cn/hk/crypto 零行为变化」对 crypto 一度未达成——本计划把旧 attempt 表的插入序误读为生效序，`CHART_CHAINS.*.crypto` 写成了 腾讯→EM→OKX→币安（实际旧序为 OKX → 币安，与 GLOSSARY 一致，并无「既有漂移」）。提交 5767f2a 改回并补两条判据（chart.test crypto 用例改断真实基线；routes.test 新增 crypto 零变化判据，27 → 28）；全量 555 → 556。下文含 crypto 四行链序的代码块与「漂移另案」表述均为初版原文，以本修订为准。
 - 记账唯一载体＝取数闸：不得新增手写退避 / 在途合并 / 模块级记账状态（GLOSSARY「退避」「取数闸」）。
 - 腿契约：返回即应答（`error` 字段自述——`fetch-failed` = 传输失败；`no-data` / `not-found` / `api-error` = 应答无数据）；传输失败只在 chart 服务的包装器一处转抛错。
 - 测试不得钉真实时钟：注入 `now`；mock 网络整体替换 `globalThis.fetch` 并在 `finally` 还原。

@@ -7,8 +7,9 @@
  *   no-data / not-found / api-error = 应答但无数据。本模块的 attempt 包装器把 fetch-failed 转为抛错，
  *   交取数闸记账：同提供方同市场的快照腿与图表腿共账（Yahoo 快照腿 429 退避时，分时腿同窗跳过）；
  * - 有效性：K 线 ≥1 根、分时 ≥2 点（§12.35：不足不得伪装成功）——不足交下腿；
- * - 错误映射：全腿传输失败 → fetch-failed + 末腿传输错误；否则保留末腿错误码与 errorDetail
- *   （api-error / invalid-code 不吞）——末腿裁定，前腿传输失败不改写末腿的「无数据」；
+ * - 错误映射：全腿传输失败 → fetch-failed + 末腿传输错误；任一腿有应答（含 no-data / 点数不足）→ 无数据类，
+ *   保留该应答腿的错误码与 errorDetail（api-error / invalid-code 不吞；runChain 的 answered 规则，§12.35）。
+ *   边角：中腿有应答且末腿传输失败（如 Yahoo 429）时结果为 no-data，末腿传输错误只在 diag 的 provider.fail 里；
  * - 结果备忘：只存 error=null 的结果，先于任何上游调用查（TTL 内零上游）；策略表 RESULT_TTL
  *   （仅美股：K 线 5 分钟 / 分时 30 秒；其余市场无备忘，每次请求都过链）；
  * - 后处理：美股指数一律不复权（如实标注，2026-11-13 口径）；cn/hk 日 K 量纲快照锚定（§12.53）。

@@ -86,7 +86,7 @@
 | 12.72（二） | 涨跌家数 header meta（ADR-0010，2026-12-01，未发版；v1.0–v2.0 修订与补章追记同节） |
 | 12.73 | 刷新通道双出口取证续：f56 定谳通道修复 + 跨机 parity（2026-12-02，未发版） |
 | 12.74 | 取数闸抽出 + 涨跌家数逐腿退避（ADR-0007 补章 / ADR-0010 修订 v1.2，2026-12-05，未发版；判据红转绿 + 全量 544/544；活体验证闭环——push2 502 记账进退避） |
-| 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效） |
+| 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555→556；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效；评审 Q2 crypto 链序纠正待重新部署） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1234,5 +1234,8 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **计划验证证据**：计划内全部代码块先在隔离副本 `.dsh-research/scratch-chart-plan/` 逐块实跑，再在全新克隆上按任务顺序整段重放（每个任务的判据计数取自重放实测）后才入计划——`logs/replay-A.log`（Task A1–A6）、`logs/replay-B.log`（Task B1–C2 与残留检查）、`logs/B-red-verified.log`。
 - **活体验证（2026-12-05 11:2x，热部署 + dshm_restart 后，只读 GET 单发）**：宿主 200；`/health` 的 providers 顶层含 `xueqiu` 占位键（新装配在役）。`GET /kline?id=us:NVDA&period=day` → 200 / 0.19s / `adjust:"none"` / 180 根 / 末根 2026-12-04——**腾讯美股腿供数**（EM 被账本跳过：快照轮询先因 `secid-transport` 记账，共账使图表请求不经 EM，`tencent-us.us` 账本 `lastOkAt` 置位、`yahoo.us` 为 null 从未触达）；`GET /minute?id=us:NVDA` → 200 / 1.06s / `points` ≥2 / `date=2026-12-04`——**雪球腿供数**（`xueqiu.us` 账本 `lastOkAt` 置位）。diag：重启（03:19Z）后 `chart.*.fail` 零条（最后一条 03:09Z 为旧代码遗言）；`provider.fail(market=us)` 仅 2 条且均为 `ns=snap`（快照轮询，EM 仍封锁）。查证命令：`curl -s http://127.0.0.1:3080/stock-kanban/health`；`grep -F '"market":"us"' ~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`。
 - **装机目录残留孤儿**：`us-detail.mjs`（热部署脚本不处理删除，无人引用，下次发版整包替换）。
-- **后续登记**：提供方记忆态实例化（雪球 cookie、EM secid 缓存，两个 `reset*ForTests` 仍在）；全市场图表备忘（等刷新频率证据）；crypto 图表链序漂移（腾讯→EM→OKX→币安 vs GLOSSARY「加密链 OKX → Binance」）。
+- **后续登记**：提供方记忆态实例化（雪球 cookie、EM secid 缓存，两个 `reset*ForTests` 仍在）；全市场图表备忘（等刷新频率证据）。
+- **评审修订（2026-12-05，Q2，阻断）**：crypto 图表链序曾被改坏——acbeb23 的 `CHART_CHAINS.*.crypto` 写成 腾讯→EM→OKX→币安，原「后续登记」称之「既有漂移」**不成立**：并入前 runChain 按 `CHAINS[market]` 选序，crypto 实际生效序就是 OKX → 币安；旧 attempt 表里的腾讯 / EM 是死条目。在役后果（评审单发 `/health` 实证：账本出现 `tencent.crypto` 与 `eastmoney.crypto` 触达）：每个退避窗口到期后首个 crypto 图表请求多打 13 个上游、白等约 3.2s；全灭时被腾讯的 no-data 应答改写成「无数据」。纠正 `5767f2a`：改回两行；chart.test crypto 用例改断真实基线、routes.test 新增 crypto 零变化判据（host 集合级 + 全灭错误码，routes 27 → 28），两条改表前均红在目标断言。未发版、未 push，发布前纠正。
+- **评审修订（2026-12-05，Q3，重要）**：上条「`lib/client.js` 零 diff」量的是没动过而非新鲜——Task B2 给 `src/sessions.mjs` 加 `nyDate` 后产物已陈旧（client/ 五处静态 import 该文件）。重建入库 `59af1f0`：与前一版仅 4 行不同，标识符归一化后逐 token 相同（纯 minify 命名、无语义变化），连建两次同哈希；pre-push 产物新鲜度门禁由必红转绿。
+- **评审修订（2026-12-05，Q4/Q5，建议）**：错误映射原记为「末腿裁定」，准确规则是「任一腿有应答 → 无数据类」——中腿有应答且末腿传输失败时末腿错误不进 errorDetail（ADR 已改口，边角是否保留末腿 detail 另案）；共账双向——美股图表腿一次传输失败后同账快照腿也在退避窗内被跳过（ADR 补说明）。上条阶段计数修订为 544 → 551 → 555 → **556**（Q2 的 routes 判据 +1）。
 - **主人点验回填**：重启经主人同意；活体读数由 agent 只读 GET 取证（见上条）；面板内美股图表目验未做。
