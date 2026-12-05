@@ -14,4 +14,11 @@ export npm_config_cache="/home/ubuntu/workspace/.dsh-research/npm-cache-dsh-stoc
 cd "$SCRATCH"
 npm ci --no-audit --no-fund
 npm test
+# 产物新鲜度门禁（评审 Q3/Q7）：git diff 量的是「没动过」不是「新鲜」——重建后 diff 才是判据。
+# src/{identity,model,portfolio,sessions}.mjs 在客户端 bundle 图内，改它们不改 lib/client.js 会在此拦下。
+npm run build --silent
+if ! git diff --exit-code lib/client.js; then
+  echo "ci-parity: lib/client.js 与源码构建不一致（产物陈旧）" >&2
+  exit 1
+fi
 echo "ci-parity: OK @ $(git rev-parse HEAD)"

@@ -6,7 +6,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 
 - clone 后一次性：`git config core.hooksPath .githooks`（pre-commit 对暂存 `.mjs` 做语法闸；pre-push 跑全套 `npm test` + 产物新鲜度 build+diff `lib/client.js`，红灯不得落进远端历史）。
 - build/test 前：`test -d node_modules`，缺失先 `npm ci`——**`dsh plugin add/remove` 会清掉 workspace 的 node_modules**（2026-10-27、2026-11-10 两次实录）；同时确认无 headless chrome（chrome-cft）进程：`pgrep -f '[c]hrome-cft'`（`[c]` 抗自匹配，空输出即干净）——pre-push 同口径只计测试进程，桌面浏览器 chrome 不拦（2026-11-13 retro；headless 曾把 npm test 22s→700s；2026-11-16 实录 `pgrep -f chrome-cft` 裸写法自匹配误报）。**检查须单独一条命令跑**：嵌入含「chrome-cft」字样的复合脚本会使命令行自匹配（2026-11-17 实录）。
-- 改 `client/` 后必跑 `npm run build`（esbuild 打包 `lib/client.js`；`__APP_VERSION__` 由 package.json 注入，设置页页尾展示，构建脚本自带注入断言）。渲染层改动再跑 `scripts/cdp-shot.mjs`（纪律见其头注：chrome 一律后台起跑、假活 `--down` 重启、重活前进程清零）。
+- 改 `client/` **或 `src/{identity,model,portfolio,sessions}.mjs`**（四文件在客户端 bundle 图内，评审 Q3 实录：只加 `nyDate` 导出即令产物陈旧）后必跑 `npm run build`（esbuild 打包 `lib/client.js`；`__APP_VERSION__` 由 package.json 注入，设置页页尾展示，构建脚本自带注入断言）。渲染层改动再跑 `scripts/cdp-shot.mjs`（纪律见其头注：chrome 一律后台起跑、假活 `--down` 重启、重活前进程清零）。
 - 验证链一律 `set -o pipefail;` 前缀（如 `set -o pipefail; npm test 2>&1 | tail -5`）——管道里 grep 匹配成功会吞掉命令的失败退出码，带伤提交实录 2026-12-01（round3 断言过期随链入历史，amend 修复）。
 - 新增 ui 键时核对三消费方：panel structural 门（STRUCTURAL_UI_KEYS）/ list 门（lastMarket‖holdingsOnly）/ detail 门（maVisible）——holdingsOnly 漏 panel 门致勾选 chip 卡死（2026-12-01 实录）。
 - 凡 openPanel/轮询类测试，末尾 `store.dispose()`——轮询定时器保活事件循环会挂起测试进程（2026-12-01 两实录）。
