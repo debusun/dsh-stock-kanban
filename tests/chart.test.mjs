@@ -144,3 +144,12 @@ test("crypto 图表链序 = OKX → 币安（并入前实际生效序，与 GLOS
   assert.equal(tx.calls.kline + tx.calls.minute + em.calls.kline + em.calls.minute, 0, "腾讯、EM 不服务 crypto：零调用（并入前 CHAINS.crypto 序列即只有 OKX、币安）");
   assert.equal(bn.calls.kline + bn.calls.minute, 0, "已供数不再问下腿");
 });
+
+test("未配置图表链序的市场 fail-fast（评审 Q7：order undefined 不得静默回落快照链序）", async () => {
+  const { charts } = service([provider("tencent", { k: kline(3) })]);
+  await assert.rejects(
+    charts.kline({ id: "xx:aapl", market: "xx", code: "aapl" }, "day"),
+    /chart-chain-missing/,
+    "CHART_CHAINS 缺市场的链序行必须立刻抛错，而非静默走 CHAINS[market] 快照序",
+  );
+});

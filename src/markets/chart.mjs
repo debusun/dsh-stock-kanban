@@ -73,6 +73,8 @@ export function createChartService({ chain, quotes, diag } = {}) {
 
   /** 一次图表取数：过链 → cell → 结果形状（错误映射见文件头）。返回 { result, source }，失败时 source=null。 */
   async function viaChain(kind, symbol, period) {
+    const order = CHART_CHAINS[kind]?.[symbol.market];
+    if (!order) throw new Error("chart-chain-missing: CHART_CHAINS." + kind + "." + symbol.market + "——新市场须先配图表链序，不得静默回落快照链序（评审 Q7）");
     const attempt = async (provider, codes) => {
       const out = new Map();
       for (const code of codes) {
@@ -102,7 +104,7 @@ export function createChartService({ chain, quotes, diag } = {}) {
 
   async function get(kind, symbol, period = "day") {
     const ttl = RESULT_TTL[symbol.market]?.[kind] ?? 0;
-    const key = kind + ":" + symbol.code + ":" + period;
+    const key = kind + ":" + symbol.market + ":" + symbol.code + ":" + period; // market 入键：不同市场的 code 空间不混用（评审 Q7）
     const hit = memo.get(key);
     if (ttl > 0 && hit && chain.now() - hit.at < ttl) return hit.result;
     const packed = await viaChain(kind, symbol, period);
