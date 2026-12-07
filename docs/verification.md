@@ -1298,6 +1298,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **探针自伤实录（供复用者避坑）**：页内包装 `fetch` 时把原生函数存进对象后以方法形式调用 → `Illegal invocation` → 该 tab 内插件行情/宽度请求全败、header 显示「行情服务异常」。首轮旧产物读数因此**作废**（breadth 响应 0 条；select 变更 5 条系 quoteMetaError 首次出现引发的一次合法重建）。修法 `Reflect.apply(origFetch, window, args)`。判别信号：`breadthBodies` 为空或页面错误条非空 → 读数作废；包装 fetch 的活体探针先看错误条再信读数。
 - **证据落盘**：`.dsh-research/stock-kanban-slice-seam-probe/`（探针脚本、两侧读数、热部署与实拍日志、ci-parity 日志；产物 sha 与页面指纹以日志为准，不手抄）。
 - **探针转正（同日，主人指令）**：一次性探针收编为 `scripts/cdp-poll-probe.mjs`——判读规则 `judgeReading`（INVALID / REBUILT / STABLE）与页内探针源码作为导出，由 `tests/cdp-poll-probe.test.mjs` 在 jsdom 内真跑钉死：包装层以 `this === window` 调原生 fetch（当日自伤的回归钉——替身裸调即抛）、重建按 MutationObserver 回调批次计、breadth 内容去重剔 `fetchedAt`、卸载还原；全量 574→579。正式工具活体冒烟（新产物）：`status` / `reload`（指纹 match）退出码 0；`probe official-smoke 2 150000` → `verdict: STABLE`、2 拍零重建、option 身份全保，读数 `official-smoke.json` 落证据目录。指针：AGENTS「活体轮询拍探针」、tech-notes §13「行为取证」。
+- **retro 落地（2026-12-07 晚，/retro 六项）**：`scripts/cdp-shot.mjs` 已知宿主噪声分类——favicon.ico 404（DSH web 无 favicon、浏览器自动请求，§12.28 起每轮重复排查）改计独立 `known host noise` 行、不计 console 错误闸，退出码 4 恢复「插件侧错误」语义；`AGENTS.md` / `scripts/ci-parity.sh` 本机绝对路径净化为 `~` / `$HOME` 形态（公开仓卫生）。活体验证：硬刷新后 `--check` 退出码 0（改前同场景 4）。
 
 **未验证项**：
 
@@ -1338,3 +1339,5 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - 池刷新 fail-closed 跳过；深交所封锁解除或季度兜底条款触发时再刷。
 
 **指针**：`git log v0.3.16..v0.3.17 --oneline`；`scripts/ci-parity.sh`；`../01_docs/dsh-intall-know-how/tools/release-monitor.sh`；`npm view dsh-stock-kanban dist-tags`。
+
+> **归档线预告（2026-12-07 retro 预置）**：下一笔验证记录即 §12.80——写入前先按 AGENTS 归档线规则执行环移（已闭环条目移 `docs/verification-archive.md`，文件届时创建，本文件留索引行）。

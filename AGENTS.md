@@ -13,7 +13,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 - 面板视觉取证通道见 `docs/tech-notes.md` §13（在线浏览器 CDP 探测/截图优先，headless 单实例纪律照旧；截图文件名带构建指纹）。
 - 发版链：**先 `node scripts/refresh-pools.mjs`（dry-run）核对 diff——实质变化（新增/真改名/缩量）才 `--apply` + chore(data) 随版带上，纯 XD/XR/DR 日戳漂移或空 diff 跳过**（节奏条款见 `data/README.md`）→ bump → build → `chore(release)` → tag → push → `../01_docs/dsh-intall-know-how/tools/release-monitor.sh <owner/repo> <tag> <npm包> <版本>`（**`../` 自仓库根解析，bash cwd 非仓库根时先 cd**——2026-11-16 实录 workspace 根 cwd 致 exit 127；两阶段轮询，铁律见 know-how 018：窗口内不重推 tag）。
 - 发版约定：tag 用轻量 tag（`git tag vX.Y.Z`，与历史一致）；先提 fix 提交（不含版本号），再提 `chore(release): vX.Y.Z`（`package.json` + `package-lock.json` 根版本两处 + 重建 `lib/client.js`——lock 根版本须与 package.json 同版、不同步不 tag：工作区 know-how 031，守卫在 `tests/package-shape.test.mjs`；0.3.16 / 0.3.17 曾漏，2026-12-07 补齐）；验证记录新编号取 `docs/verification.md` 末尾 §12.N+1。**发布后的 bookkeeping（升级记录 + 主人点验回填）合并为一笔 docs commit**，不逐项拆分。发布推送前跑 `scripts/ci-parity.sh`（无宿主布局克隆全量 npm test，防环境依赖守卫漏网——2026-11-14 v0.3.3 CI 红灯实录，RUN 43477989591）。
-- 联网 npm 命令（`npm view` / `npm ci` / `npm publish`）前加 `npm_config_cache=/home/ubuntu/workspace/.dsh-research/npm-cache-dsh-stock-kanban`：沙箱 `~/.npm` 只读，会报 EROFS（workspace AGENTS 的 npm 一节有完整规则）。
+- 联网 npm 命令（`npm view` / `npm ci` / `npm publish`）前把 `npm_config_cache` 指到 workspace 内缓存目录（本机 `~/workspace/.dsh-research/npm-cache-dsh-stock-kanban`）：沙箱 `~/.npm` 只读，会报 EROFS（workspace AGENTS 的 npm 一节有完整规则）。
 
 ## 仓库事实（易踩）
 

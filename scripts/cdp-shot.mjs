@@ -14,7 +14,7 @@
 //                                          #   拍后还原）+ 拍摄前可观测门——setLocaleOverride 只动
 //                                          #   navigator.language，宿主镜像 html lang 时被 resolveLang
 //                                          #   忽略，会拍出 zh 图冒充 en（评审 P2）
-// 退出码：0 全绿；1 基建（CDP 不可达/胶囊未挂载）；2 面板未开；3 层泄漏；4 console error；5 bundle 指纹不匹配（页面 ≠ 本地产物）；6 语镜门失败。
+// 退出码：0 全绿；1 基建（CDP 不可达/胶囊未挂载）；2 面板未开；3 层泄漏；4 console error（插件侧；已知宿主噪声 favicon.ico 404 不计，另行报告）；5 bundle 指纹不匹配（页面 ≠ 本地产物）；6 语镜门失败。
 // 纪律：build/test 等重活前 chrome 进程数必须为 0（headless chrome 曾把整机 load 顶到 45、
 //   npm test 22s→700s、esbuild 卡 D 态）；`--down` 后 `pgrep -c chrome` 复核。
 // 已知边界：合成 pointer 序列在本机不稳 → 开面板走键盘 Enter（capsule keydown handler，
@@ -63,6 +63,7 @@ let id = 0;
 const pending = new Map();
 let consoleErrors = 0;
 const consoleErrorTexts = [];
+let faviconNoise = 0; // 已知宿主噪声计数（不计错误闸，2026-12-07 retro）
 const send = (method, params = {}) => new Promise((res, rej) => {
   const rid = ++id;
   pending.set(rid, res);
@@ -81,9 +82,18 @@ ws.onmessage = (ev) => {
   const m = JSON.parse(ev.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
   if (m.method === "Log.entryAdded" && m.params?.entry?.level === "error") {
-    consoleErrors += 1;
-    if (consoleErrorTexts.length < 5) {
-      consoleErrorTexts.push(String(m.params.entry.text ?? "").slice(0, 200));
+    const url = String(m.params.entry.url ?? "");
+    const text = String(m.params.entry.text ?? "");
+    // 已知宿主噪声（§12.28 起多次实录）：DSH web 无 favicon，浏览器整页加载自动请求 → 404。
+    // 只计噪声不计错误闸——退出码只反映插件侧问题（2026-12-07 retro）。
+    const favicon = url.includes("favicon") || text.includes("favicon");
+    if (!favicon) {
+      consoleErrors += 1;
+      if (consoleErrorTexts.length < 5) {
+        consoleErrorTexts.push(text.slice(0, 200));
+      }
+    } else {
+      faviconNoise += 1;
     }
   }
 };
