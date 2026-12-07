@@ -89,7 +89,8 @@
 | 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555→556→561；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效；评审 Q2 crypto 链序纠正已重新部署并活体验证——tencent 恒未触达；评审 Q6/Q7 五条计划外建议落地） |
 | 12.76 | v0.3.16 发版（§12.74/§12.75 攒批收口：取数闸 + 逐腿退避 + 图表链统一 + 评审修复 + 五条建议；服务端 8 文件 ±，测试 544→561，双轮评审闭环） |
 | 12.77 | 美股 23/5 隔夜时段语义追记（2026-12-07，未发版：代码零改动，显示/轮询维持 §12.36 口径；隔夜供数探针底账 + 上游供数后重开扩窗的触发器） |
-| 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，未发版；探针红转绿、双态检出；11 键 × 视图反应矩阵 + 登记守卫；热部署 + 活体现场红→绿 15→0 + 实拍 + ci-parity 闭环；探针转正 scripts/cdp-poll-probe.mjs 并活体冒烟 STABLE，全量 561→579；移动端视口未做同款探针） |
+| 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，当日热部署在役、随 v0.3.17 发出见 §12.79；探针红转绿、双态检出；11 键 × 视图反应矩阵 + 登记守卫；热部署 + 活体现场红→绿 15→0 + 实拍 + ci-parity 闭环；探针转正 scripts/cdp-poll-probe.mjs 并活体冒烟 STABLE，全量 561→579；移动端视口未做同款探针） |
+| 12.79 | v0.3.17 发版（2026-12-07：§12.78 修复出补丁版——敏感信息终审干净 / 池刷新 dry-run fail-closed 跳过 / ci-parity / release-monitor 两阶段上架 / tarball 逐字节核证 / 本机 dshm_upgrade 并在不重启宿主下指纹生效） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1304,3 +1305,30 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - breadth 内容真变时仍走整体 `render()`（至多每 60s 一次、仅数字变动时）；header 活区化列为后续，未做。
 
 **指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`（本地全量 579/579）；单文件 `node --test tests/client-slice-seam.test.mjs tests/cdp-poll-probe.test.mjs`；`scripts/ci-parity.sh`；活体取证 `node scripts/cdp-poll-probe.mjs probe`（用法、退出码与判读规则见脚本头注）。
+
+## 12.79 v0.3.17 发版（2026-12-07，§12.78 的修复出补丁版）
+
+**内容**：tag 区间 `v0.3.16..v0.3.17` 共 8 笔（3 笔 0.3.16 发版后的 docs、§12.78 的 fix + 3 笔 docs/chore、发版提交）。服务端可执行代码零改动（`src/sessions.mjs` 仅文件头注释随 §12.77 补全，非注释差异行为空）；用户可见仅一项——面板打开期间不再每拍重建 chrome（§12.78）。其余为测试、工具（`scripts/cdp-poll-probe.mjs`）与文档。
+
+**发版前**：
+
+- **敏感信息终审**（公开仓 + npm 发包，主人指令「先查，干净才发」）：4 笔本地提交新增 935 行（不含产物）与 `lib/client.js` 全文件——密钥 / 凭据类大小写不敏感零命中，绝对路径 / 主机名 / 内网线索零命中；模式命中 3 处均为回环地址与本地工具路径（与既有 `cdp-shot.mjs` / `cdp-eval.mjs` 头注同款）；文档 diff 逐行人工复核（扫描不等于审阅）。推送前固定动作：lockfile `resolved` 全部指向公共 registry、零镜像域名。
+- **发版链第 1 步 `scripts/refresh-pools.mjs` dry-run**：fail-closed——首个来源（深交所 A 股报表）`fetch failed`，整体判失败、零写入（`git status` 自证），与 `data/README.md` 所记深交所 IP 级封锁同形态。按节奏条款本版不带 data 变更；下次发版再跑。
+- **发版提交**：`0b46c7f` `chore(release): 0.3.17`（`package.json` + 重建 `lib/client.js`，与 0.3.16 同形；产物版本字面量 `grep -cF` 命中 1、旧版残留 0）。
+- **ci-parity** @ `0b46c7f`：无宿主布局克隆全量 579/579 + 构建 + 产物新鲜度，OK。
+
+**发布**：轻量 tag `v0.3.17` → `0b46c7f`；`git push origin main v0.3.17`（pre-push 钩子跑全套 + 产物新鲜度）；`release-monitor.sh iasiv5/dsh-stock-kanban v0.3.17 dsh-stock-kanban 0.3.17` 两阶段——publish workflow 成功（同 tag 仅 1 条 run，无竞速），npm per-version 200、dist-tags.latest 推进、packument time 推进，`RELEASE_LIVE=yes`。机读事实（run id / 时间戳 / 三键）不手抄：`/tmp/rel-0-3-17.log`，副本与 ci-parity、dry-run 日志同在 `.dsh-research/stock-kanban-slice-seam-probe/release-0.3.17/`；可查命令 `npm view dsh-stock-kanban dist-tags`。
+
+**上架核证**：`npm pack dsh-stock-kanban@0.3.17` 下载 tarball——包内 `lib/client.js` 与仓库 HEAD 产物逐字节一致、版本 0.3.17、37 个文件（files 白名单，不含 client/ 源码与 scripts/）。
+
+**本机升级与生效**：
+
+- `dshm_upgrade` 0.3.16 → 0.3.17（整包替换；此前热部署的断链件随之收口，nlink 恢复为 2；无残留临时件 / 孤儿）。工具提示「需要重启生效」——如实登记：服务端可执行代码两版零差异，重启对本次发版非功能必需；**宿主未重启**（重启须主人同意，另行决定）。
+- **生效判据（不重启）**：`scripts/cdp-poll-probe.mjs reload` 硬刷新后页面 bundle 指纹 ≡ 本地 0.3.17 产物（match），`status` 同；装机 `lib/client.js`、`src/` 全目录与仓库 HEAD 逐字节一致；仓库 `node_modules` 未被升级动作清掉；DSH 健康 GET 200。主人浏览器侧刷新页面即取到 0.3.17。
+
+**未验证 / 未做**：
+
+- 升级后未重跑 2 拍轮询探针（0.3.17 的客户端字节与 §12.78 已实证 STABLE 的热部署产物仅版本字面量不同；指纹硬比对已证新产物在页）。
+- 池刷新 fail-closed 跳过；深交所封锁解除或季度兜底条款触发时再刷。
+
+**指针**：`git log v0.3.16..v0.3.17 --oneline`；`scripts/ci-parity.sh`；`../01_docs/dsh-intall-know-how/tools/release-monitor.sh`；`npm view dsh-stock-kanban dist-tags`。
