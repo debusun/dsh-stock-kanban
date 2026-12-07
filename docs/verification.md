@@ -89,7 +89,7 @@
 | 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555→556→561；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效；评审 Q2 crypto 链序纠正已重新部署并活体验证——tencent 恒未触达；评审 Q6/Q7 五条计划外建议落地） |
 | 12.76 | v0.3.16 发版（§12.74/§12.75 攒批收口：取数闸 + 逐腿退避 + 图表链统一 + 评审修复 + 五条建议；服务端 8 文件 ±，测试 544→561，双轮评审闭环） |
 | 12.77 | 美股 23/5 隔夜时段语义追记（2026-12-07，未发版：代码零改动，显示/轮询维持 §12.36 口径；隔夜供数探针底账 + 上游供数后重开扩窗的触发器） |
-| 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，未发版；探针红转绿、双态检出，全量 561→574；11 键 × 视图反应矩阵 + 登记守卫；真机布局抖动未目验） |
+| 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，未发版；探针红转绿、双态检出，全量 561→574；11 键 × 视图反应矩阵 + 登记守卫；热部署 + 活体现场红→绿 15→0 + 实拍 + ci-parity 闭环；移动端视口未做同款探针） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1284,9 +1284,22 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 
 **矩阵**：11 个 ui 键逐行经真实 setter → 扇出 → 真实视图，一次全绿（现有门是齐的）。`maVisible` 行须先切 K 线档——分时档的指标行是昨收图例，属夹具口径非缺陷。守卫：`DEFAULT_UI` 键集 ≡ MATRIX 行集。核对副产物：`quotaCapable` 全仓无 DOM 读者、`quotaMerge` 读者只有 quota-embed（ADR 追记「空结构键」）。
 
+**提交与在役（同日回填；主人指令「提交 + 热部署 + 全部可做的验证」）**：
+
+- **提交**：`823bb58` fix(client)（`client/store.mjs` 一处 + 重建 `lib/client.js` + 13 条测试）→ `e82b378` docs。未 push、未发版；在役为热部署同源字节，下次发版 + `dshm_upgrade` 幂等收口。
+- **热部署**：`node scripts/hot-deploy.mjs lib/client.js`（装机包为 npm 实体目录、无 client/ 源码，仅需此一文件）。部署前在役 `lib/client.js` 与 0.3.16 发布产物逐字节一致（nlink=2）；部署后 cmp IDENTICAL、nlink=1（断链），备份 `.dsh-research/stock-kanban-hotdeploy/2026-12-07T11-01-26/`。纯客户端改动：硬刷新即生效，**宿主未重启**。
+- **活体验证（现场红→绿，条件对齐）**：同一 headless tab、同一「港股」Tab、同 60s 节拍、各 3 拍 `/breadth` 轮询且响应内容逐字段相同。
+  - 旧产物（页面指纹 ≠ 本地产物，读数见日志）：picker `<select>` childList 变更 **15 = 3 拍 × 每拍 5 条**（`replaceChildren` + 4 个市场分组 append），22 个 option 身份全不保。
+  - 新产物（硬刷新后指纹 page==local）：同条件 childList 变更 **0**、option 身份全保、页面错误 0。
+  - 该 Tab 的 header 为空（涨跌家数只在 A 股 Tab 显示）——旧产物在非 A 股 Tab 的每拍重建对用户零收益，即「`pollBreadth` 不看 `lastMarket`」的现场形态。
+- **实拍**：`scripts/cdp-shot.mjs --check` + 全轮——指纹 page==local、面板 360×403、双层叠哨兵 ✓、五图 `/tmp/skc-shots-slice-seam/202612-07T1105-*` 目检无回归。console 1 条 = `favicon.ico` 404（`performance` 资源表查实 URL：浏览器自动请求、宿主固有，非插件资源；插件自身请求全 200）→ 脚本退出码 4 仅该项。
+- **ci-parity**：`scripts/ci-parity.sh` @ `e82b378`——无宿主布局克隆 `npm ci` + 全量 574/574 + 构建 + 产物新鲜度，OK。
+- **探针自伤实录（供复用者避坑）**：页内包装 `fetch` 时把原生函数存进对象后以方法形式调用 → `Illegal invocation` → 该 tab 内插件行情/宽度请求全败、header 显示「行情服务异常」。首轮旧产物读数因此**作废**（breadth 响应 0 条；select 变更 5 条系 quoteMetaError 首次出现引发的一次合法重建）。修法 `Reflect.apply(origFetch, window, args)`。判别信号：`breadthBodies` 为空或页面错误条非空 → 读数作废；包装 fetch 的活体探针先看错误条再信读数。
+- **证据落盘**：`.dsh-research/stock-kanban-slice-seam-probe/`（探针脚本、两侧读数、热部署与实拍日志、ci-parity 日志；产物 sha 与页面指纹以日志为准，不手抄）。
+
 **未验证项**：
 
-- 真机 / 移动端未目验「chrome 不重建」（jsdom 只能证节点身份，证不了布局抖动与原生 select 展开）——下次面板改动顺带 CDP 取证。
+- 移动端 sheet 视口下未做同款探针；真机的布局抖动、原生 `<select>` 展开态是否受重建影响属观感，未目验（实页 DOM 身份已在桌面视口实证）。
 - breadth 内容真变时仍走整体 `render()`（至多每 60s 一次、仅数字变动时）；header 活区化列为后续，未做。
 
-**指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`（本地全量 574/574）；单文件 `node --test tests/client-slice-seam.test.mjs`。
+**指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`（本地全量 574/574）；单文件 `node --test tests/client-slice-seam.test.mjs`；`scripts/ci-parity.sh`；活体探针命令形态见证据目录内脚本头注。
