@@ -124,4 +124,5 @@
 - **现状约束**：面板渲染在 DSH 宿主页内需登录态，无独立 dev URL；headless chrome 有 OOM 前科（单实例纪律见 AGENTS）——`cdp-shot.mjs` 全套实拍是重活，不宜每轮微调都跑。
 - **首选通道（零新进程）**：主人在线浏览器以 `--remote-debugging-port=9222` 启动后，走 critique native 同款路径——`impeccable detect --cdp 9222 --target <页面标识>` 做元素级探测（补 .mjs regex 层欠报：tiny-text/low-contrast 等元素规则只有运行页能跑）+ CDP `Page.captureScreenshot` 截图。面板状态先由插件交互铺好（切 Tab/开面板/开设置），探完即离、不改页面。
 - **备选通道（无调试端口时）**：`scripts/cdp-shot.mjs` 照头注纪律单实例跑（后台起跑、拍完即收、重活前进程清零）。
+- **行为取证（非像素，2026-12-07 自 §12.78 一次性探针转正）**：`scripts/cdp-poll-probe.mjs`——面板打开期间轮询拍是否触发 chrome 重建的活体读数（picker 批次 / option 身份 / header 变更 + 页内 fetch 记录；`reload` 子命令兼作热部署生效判据）。页内包装 fetch 的探针必须 `Reflect.apply(orig, window, args)`：裸调原生 fetch 抛 `Illegal invocation`，会把被测页的行情请求一并打挂、读数作废——判别信号是 breadth 响应记录为 0 或页面错误条非空（`judgeReading` 判 INVALID）；该契约由 `tests/cdp-poll-probe.test.mjs` 以 `this === window` 替身在 jsdom 内钉死。
 - **截图命名纪律**：文件名携带构建指纹（`__DSH_PLUGIN_BUNDLE_SHA__` 前 12 位，页面侧可读），防「陈旧构建截图混入证据链」——2026-12-01 评审实录：两格截图判定失实/陈旧，评审前提被污染。
