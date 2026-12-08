@@ -5,12 +5,12 @@
 # 用法：scripts/ci-parity.sh [基线ref]（默认 HEAD）。克隆到 .dsh-research/ci-parity-clone，用完保留供复查。
 set -eu
 BASE="${1:-HEAD}"
-SCRATCH="${CI_PARITY_DIR:-/home/ubuntu/workspace/.dsh-research/ci-parity-clone}"
+SCRATCH="${CI_PARITY_DIR:-$HOME/workspace/.dsh-research/ci-parity-clone}"
 REPO="$(git rev-parse --show-toplevel)"
 rm -rf "$SCRATCH"
 git clone -q "$REPO" "$SCRATCH"
 git -C "$SCRATCH" checkout -q "$BASE"
-export npm_config_cache="/home/ubuntu/workspace/.dsh-research/npm-cache-dsh-stock-kanban"
+export npm_config_cache="$HOME/workspace/.dsh-research/npm-cache-dsh-stock-kanban"
 cd "$SCRATCH"
 npm ci --no-audit --no-fund
 npm test

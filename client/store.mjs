@@ -89,7 +89,10 @@ function deriveChanged(prev, next) {
   const quoteMetaError = (prev.quoteMeta?.error ?? null) !== (next.quoteMeta?.error ?? null);
   const providersChanged = prev.providers !== next.providers;
   const toastChanged = prev.toast !== next.toast;
-  const breadthChanged = prev.breadth !== next.breadth;   // ADR-0010：纯 breadth 变化也 emit（header 60s 更新闭环）
+  // ADR-0010：纯 breadth 变化也 emit（header 60s 更新闭环）。按内容指纹而非引用比对（ADR-0004 追记，2026-12-07）：
+  // /breadth 每 tick 响应都是新对象，引用比对 → 面板打开期间每拍 emit breadth 切片 → panel 判结构变化重建 chrome，
+  // 「tick 不重建 chrome」被架空而测试全绿。指纹剔 fetchedAt（与 quotes 行同口径）：数字不动则静默。
+  const breadthChanged = rowFingerprint(prev.breadth) !== rowFingerprint(next.breadth);
   if (quotes.size === 0 && !business && ui.length === 0 && !quoteMetaError && !providersChanged && !toastChanged && !breadthChanged) {
     return null;
   }

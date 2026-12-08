@@ -211,17 +211,16 @@ test("直连：cn 腾讯+EM+新浪三源全灭 → quote-unavailable（ADR-0007 
   }
 });
 
-test("直连：美股添加校验链 EM 502 → 腾讯美股顶上（2026-11-13 补腿回归：IXIC 指数）", async () => {
+test("直连：美股添加校验链降级——腾讯美股被拦 → 东方财富顶上（IXIC 指数，预置 secid 免探测）", async () => {
   const originalFetch = globalThis.fetch;
   const chain = createChain();
   globalThis.fetch = async (url) => {
     const u = String(url);
-    if (u.includes("push2")) throw new Error("HTTP 502"); // EM 主源（本机 2026-11-13 实测 https/http 均 502）
-    if (u.includes("finance.yahoo.com")) throw new Error("HTTP 429"); // Yahoo 限流（本机实测 Edge: Too Many Requests）
-    if (u.includes("qt.gtimg.cn/q=usIXIC")) {
-      // 形态对照 providers-tencent-us.test.mjs；名称中文按 GBK 通道会乱码，只断言链路结果不断言名称内容
-      const text = 'v_usIXIC="200~nasdaq~.IXIC~25366.09~25466.19~25092.11~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~2026-11-12 17:15:59~-100.10~-0.39~25597.23~25068.00~x~1~1~0~0~x~0~0~0~0~x~0~0~0~0~0~0";';
-      return { ok: true, arrayBuffer: async () => Buffer.from(text, "utf8") };
+    if (u.includes("qt.gtimg.cn")) throw new Error("waf-blocked"); // 腾讯美股（2026-12-08 起首选提供方）不可用
+    if (u.includes("finance.yahoo.com")) throw new Error("HTTP 429"); // Yahoo 限流
+    if (u.includes("ulist.np/get") && u.includes("100.NDX")) {
+      // 形态对照 providers-eastmoney.test.mjs 的 ulist 行；指数 secid 预置（100.NDX），不走 fields=f57 探测
+      return { ok: true, status: 200, json: async () => ({ data: { diff: [{ f2: 25366.09, f3: -0.39, f4: -100.1, f5: 0, f6: 0, f12: "NDX", f13: 100, f14: "nasdaq", f15: 25597.23, f16: 25068, f17: 25466.19, f18: 25466.19, f124: 1762977359 }] } }) };
     }
     throw new Error("unexpected " + u);
   };
@@ -230,7 +229,7 @@ test("直连：美股添加校验链 EM 502 → 腾讯美股顶上（2026-11-13 
     assert.equal(ixic.ok, true);
     assert.equal(ixic.kind, "index");
     assert.equal(ixic.identity.id, "us:IXIC");
-    assert.ok(String(ixic.name).length > 0);
+    assert.equal(ixic.name, "nasdaq"); // 名称来自东方财富行（f14），证明供数方已切换
   } finally {
     globalThis.fetch = originalFetch;
   }

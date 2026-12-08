@@ -36,3 +36,13 @@ test("package-shape · 零运行时依赖", () => {
 test("package-shape · devDependencies 含 jsdom", () => {
   assert.ok(pkg.devDependencies && typeof pkg.devDependencies.jsdom === "string");
 });
+
+test("package-shape · lock 根版本与 package.json 同步（发版前三行同版本，不同步不 tag）", () => {
+  // 2026-12-07 实录：lock 根两处停在 0.3.15 / 0.3.14，package.json 已走到 0.3.17——历届发版漏同步（0.3.16 同样）。
+  // 工作区 know-how 031 的纪律此前未传导到本仓；lockfile v3 根字段恰两处（顶层 + packages[""]），
+  // 依赖包各自的 version 不在此列、不可批量替换。
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  assert.equal(lock.name, pkg.name, "lock 顶层 name");
+  assert.equal(lock.version, pkg.version, "lock 顶层 version 与 package.json 同步");
+  assert.equal(lock.packages?.[""]?.version, pkg.version, "lock packages[\"\"] version 与 package.json 同步");
+});

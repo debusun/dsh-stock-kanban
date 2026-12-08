@@ -13,28 +13,28 @@
 
 | § | 标题 |
 |---|---|
-| 12.1 | 核心逻辑（自动化，全部通过） |
-| 12.2 / 12.3 | 交互与生命周期（真实浏览器端到端，2026-11-07 04:30–04:40） |
+| 12.1 | 核心逻辑（自动化，全部通过） （归档）|
+| 12.2 / 12.3 | 交互与生命周期（真实浏览器端到端，2026-11-07 04:30–04:40） （归档）|
 | 12.4 | 环境验证 |
-| 12.5 | 客户端契约测试（2026-11-08） |
-| 12.6 | 类名缝修复与守卫（2026-11-09，架构走查发现 → 已修复并验证） |
-| 12.7 | 设置二级菜单（2026-11-09，用户需求 → 已实现并验证） |
-| 12.8 | 对话框可读性地板 + 视觉密度修订（2026-11-09，用户实测反馈 → 已修复并验证） |
-| 12.9 | 语言缝清理与守卫（2026-11-09，用户反馈「中英文混乱」→ 已修复并验证） |
+| 12.5 | 客户端契约测试（2026-11-08） （归档）|
+| 12.6 | 类名缝修复与守卫（2026-11-09，架构走查发现 → 已修复并验证） （归档）|
+| 12.7 | 设置二级菜单（2026-11-09，用户需求 → 已实现并验证） （归档）|
+| 12.8 | 对话框可读性地板 + 视觉密度修订（2026-11-09，用户实测反馈 → 已修复并验证） （归档）|
+| 12.9 | 语言缝清理与守卫（2026-11-09，用户反馈「中英文混乱」→ 已修复并验证） （归档）|
 | 12.10 | 客户端 vanilla 化（2026-11-09，实施计划 docs/plans/2026-11-09-client-vanilla-rewrite-implementation-plan.md → 已实现并验证） |
 | 12.11 | quota 联动·宿主侧（CEP v1，2026-11-09，计划 B 实施计划 docs/plans/2026-11-09-quota-embed-capsule-group-implementation-plan.md → 宿主侧已实现并验证；访客侧端到端活体待 S7） |
 | 12.12 | 合并胶囊·方案③（2026-11-09，ADR 0003；sk 实施提交 8d5a907，qw 竞态修复 1e29f47） |
-| 12.13 | 额度段形态修订：qw 同款文案（2026-11-10，Q16–Q18） |
-| 12.14 | 合并胶囊文字溢出修复（2026-11-10，主人实测发现 → 已修复并验证） |
+| 12.13 | 额度段形态修订：qw 同款文案（2026-11-10，Q16–Q18） （归档）|
+| 12.14 | 合并胶囊文字溢出修复（2026-11-10，主人实测发现 → 已修复并验证） （归档）|
 | 12.15 | 位置继承与四场景活体验证（2026-11-10，Q19–Q20） |
-| 12.16 | UI 优雅化重构 + impeccable polish + 实拍守卫工具（2026-11-10） |
+| 12.16 | UI 优雅化重构 + impeccable polish + 实拍守卫工具（2026-11-10） （归档）|
 | 12.17 | 手机软键盘丢失修复（2026-11-10，主人 Android 实测反馈 → 已修复并验证） |
-| 12.18 | footer 精简：合并开关与说明文案迁入设置（2026-11-10，主人反馈 → 已实现并验证） |
-| 12.19 | 隐私开关退役 + footer 持仓开关（2026-11-10，主人反馈 → 已实现并验证） |
-| 12.20 | 面板设计语言对齐 qw（毛玻璃复刻，2026-11-10，主人反馈 → 已实现并验证） |
+| 12.18 | footer 精简：合并开关与说明文案迁入设置（2026-11-10，主人反馈 → 已实现并验证） （归档）|
+| 12.19 | 隐私开关退役 + footer 持仓开关（2026-11-10，主人反馈 → 已实现并验证） （归档）|
+| 12.20 | 面板设计语言对齐 qw（毛玻璃复刻，2026-11-10，主人反馈 → 已实现并验证） （归档）|
 | 12.21 | 二级菜单透字修复（2026-11-10，主人手机实测反馈 → 已实现并验证） |
 | 12.22 | 添加对话框市场 Tab 被截半修复（2026-11-10，主人手机实测反馈 → 已实现并验证） |
-| 12.23 | 设置页重排——方案 B 行式设置列表（2026-11-11，主人拍板 → 已实现并验证） |
+| 12.23 | 设置页重排——方案 B 行式设置列表（2026-11-11，主人拍板 → 已实现并验证） （归档）|
 | 12.24 | 分组内拖拽排序（2026-11-10，/impeccable shape 定稿 → 已实现并验证） |
 | 12.25 | 渲染切片广播 + 活区 patch（2026-11-11，ADR 0004 → 已实现；单测 + 实拍 + 活体取证完成） |
 | 12.26 | 合并胶囊额度段可靠性修复（2026-11-11；实施计划 `docs/plans/2026-11-11-quota-segment-reliability-implementation-plan.md`，独立评审 3 轮通过后执行） |
@@ -61,7 +61,7 @@
 | 12.48 | 详情页数据源脚注（常显） |
 | 12.49 | 东财 UA 池轮换 |
 | 12.50 | v0.3.4 发版实录（含提前发版事故记录） |
-| 12.51 | 评审建议落地：/health 强断言 + EOL 治理（.gitattributes * -text） |
+| 12.51 | 评审建议落地：/health 强断言 + EOL 治理（.gitattributes * -text） （归档）|
 | 12.52 | 行情链单一权威（ADR-0007）：chain.mjs 落地 + resolveDirect/K线并链 + cn/hk 备源腿 |
 | 12.53 | 计划外建议两条落地：K线量纲快照锚定自适应（F2 收口）+ EM kline 补测专用探针（建议①） |
 | 12.54 | 热部署验核实录 + 详情行情行结构化分行（主人验核发现） |
@@ -71,8 +71,8 @@
 | 12.58 | 详情图表 resize 重画闸（ADR-0004 遗留收口，未发版攒批） |
 | 12.59 | ETF 池名称口径修订：交易所官方简称 → 腾讯报价简称（主人报「搜索名称不对」，只重刷数据不发版） |
 | 12.60 | 搜索名称行情覆写（ADR-0008）：池静态性与展示解耦——治「搜索名 ≠ 面板名」整类问题 |
-| 12.61 | v0.3.10 发版（§12.59 数据口径 + §12.60 名称覆写 攒批收口） |
-| 12.62 | 验证记录体制改革：判例法定位成文 + 机读事实禁手抄 + 发布后单笔 bookkeeping + 归档线（钢人裁决四条全落） |
+| 12.61 | v0.3.10 发版（§12.59 数据口径 + §12.60 名称覆写 攒批收口） （归档）|
+| 12.62 | 验证记录体制改革：判例法定位成文 + 机读事实禁手抄 + 发布后单笔 bookkeeping + 归档线（钢人裁决四条全落） （归档）|
 | 12.63 | retro 落地：夹具 ASCII 守卫 + searchRoute 接线守卫 + AGENTS 两处措辞（S3/S4 不纳入） |
 | 12.64 | 涨跌语义三档切换（ADR-0009）：服务端档位 + 双层翻向 + 设置组 + ▲▼（实施计划独立评审 2 轮通过后执行；487/487） |
 | 12.65 | 目验反馈第一轮（2026-11-16）：方向符号全撤（决定 6 撤销）/ 设置组 polish / 降级句收 tooltip / hk 指数分时大小写修复 |
@@ -89,56 +89,17 @@
 | 12.75 | 图表链统一——美股自管链并入行情链（ADR-0007 补章（二），2026-12-05，未发版；阶段计数 544→551→555→556→561；四条行为变化红转绿；活体验证闭环——EM 封锁态下腾讯美股腿 / 雪球腿供数，共账生效；评审 Q2 crypto 链序纠正已重新部署并活体验证——tencent 恒未触达；评审 Q6/Q7 五条计划外建议落地） |
 | 12.76 | v0.3.16 发版（§12.74/§12.75 攒批收口：取数闸 + 逐腿退避 + 图表链统一 + 评审修复 + 五条建议；服务端 8 文件 ±，测试 544→561，双轮评审闭环） |
 | 12.77 | 美股 23/5 隔夜时段语义追记（2026-12-07，未发版：代码零改动，显示/轮询维持 §12.36 口径；隔夜供数探针底账 + 上游供数后重开扩窗的触发器） |
+| 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，当日热部署在役、随 v0.3.17 发出见 §12.79；探针红转绿、双态检出；11 键 × 视图反应矩阵 + 登记守卫；热部署 + 活体现场红→绿 15→0 + 实拍 + ci-parity 闭环；探针转正 scripts/cdp-poll-probe.mjs 并活体冒烟 STABLE，全量 561→579；移动端视口未做同款探针） |
+| 12.79 | v0.3.17 发版（2026-12-07：§12.78 修复出补丁版——敏感信息终审干净 / 池刷新 dry-run fail-closed 跳过 / ci-parity / release-monitor 两阶段上架 / tarball 逐字节核证 / 本机 dshm_upgrade 并在不重启宿主下指纹生效；随后主人指令重启，复核全绿：认证基线六项 + 探针 STABLE；登记 lock 根版本欠账） |
+| 12.80 | 美股快照链首选提供方改为腾讯美股（2026-12-08，钢人裁决 + grill 两轮：一行链序 + 钉桩 + 夹具翻转保 EM 降级腿；K 线/分时链不动；热部署在役、发版待 0.3.18；verification 首次归档环移 17 节） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
-`npm test`（node --test，全离线 mock）的**实时用例总数以命令输出为准，本文件不缓存数字**——README/此处曾三次过期（148→207→208 一日内，2026-11-10 retro 立规）。本节覆盖面清单为 2026-11-09 时点；其后新增的覆盖面见 12.11/12.13/12.16。
-
-| 覆盖点 | 用例位置 |
-|---|---|
-| 持仓市值/浮动盈亏/比例 | tests/portfolio.test.mjs |
-| 零成本/缺失价格/非法输入（不产出伪 0%/NaN/Infinity；价格缺失不显示虚假全额亏损） | tests/portfolio.test.mjs |
-| 小数数量与价格精度（加密 8 位小数） | tests/portfolio.test.mjs |
-| 按币种汇总（USD≠USDT 不合并、汇总盈亏比例按汇总成本、部分缺行情 partial 显式标注） | tests/portfolio.test.mjs |
-| 目标价边界等于即触发/离开消失/未设置/both 重叠/过期不伪装/无时间戳保守 stale | tests/targets.test.mjs |
-| 备份导出导入校验（结构/kind/schemaVersion/单条非法 rejected 不中断/重复 rejected/身份一致性） | tests/model.test.mjs |
-| 标的身份（市场/代码/报价币种三元组、裸代码补前缀、号段白名单、名称不作键） | tests/identity.test.mjs |
-| 存储（CRUD 推 rev、损坏文件隔离保字节、写链串行并发不丢失、导入覆盖与回滚、失败不删数据） | tests/store.test.mjs |
-| 行情服务（TTL 合并、失败退避不打上游、退避回退陈旧缓存、每标的独立判错） | tests/quotes-service.test.mjs |
-| 路由（同源 403、CAS 409 带最新态、重复 409、无效代码 422、搜索失败明确报错、导出导入往返、health 无业务数据） | tests/routes.test.mjs |
-| 腾讯解析（批量快照字段/时间戳→epoch、K线列序与 qfq/none 口径、分时点过滤、prevClose 推导、smartbox 类型过滤） | tests/providers-tencent.test.mjs |
-| 客户端纯函数（隐私遮挡、价格自适应精度、拖动阈值、视口钳位、边缘吸附、涨跌色类名语义、均线计算） | tests/client-ui.test.mjs |
-
-测试夹具（上游响应采样文本）仅存在于 tests/ 内，不进入生产行情路径；单测不依赖外网（fetch 全 mock）。
+已归档 → `docs/verification-archive.md` §12.1（2026-12-08 环移）。
 
 ## 12.2 / 12.3 交互与生命周期（真实浏览器端到端，2026-11-07 04:30–04:40）
 
-环境：本机 Linux（Ubuntu，DSH 0.2.2-rc.1 web 实例 = deepseek-harness.service）+ Chrome for Testing 152 headless（BrowserSkill 扩展 + 自建 CDP evaluate 通道 `scripts/cdp-eval.mjs`）。本机场景即「Linux 浏览器访问（远端）DSH」使用方式。
-
-| 验证点 | 结果 | 证据 |
-|---|---|---|
-| 插件在真实宿主激活、路由可达 | ✅ `GET /stock-kanban/health` → `{"driver":"dsh-storage",...}`（DSH 原生存储驱动，非回退） | curl + 页内 fetch |
-| 胶囊挂载与显示（名称/现价/涨跌幅） | ✅ `.skc-capsule` = "贵州茅台 1,453.00 +0.07%" | CDP DOM 断言 |
-| 点击展开面板 | ✅ 指针事件序列 → `.skc-panel` 出现 | CDP |
-| 面板固定四市场分组 | ✅ Tabs = A 股/港股/美股/加密货币 | CDP |
-| 搜索添加 + 去重标记 | ✅ 搜"茅台"→点击→"已添加"徽标 + disabled；重复请求 409 duplicate | CDP + 路由测试 |
-| 直连代码添加（三市场） | ✅ 00700/aapl/BTC-USDT 全部过行情校验入库 | CDP toast |
-| 直连无效代码拒绝 | ✅ cn 999999 → 422（不入库） | 路由测试（mock）+ 冒烟（真网） |
-| 四市场实时行情上屏 | ✅ 1,453.00/+0.07% · 419.80/-2.46% · 343.71/-0.13% · 75,875.40/-0.24% | CDP |
-| 详情结构与时间标注 | ✅ 行情 16:14 · 拉取 04:37:36（区分展示）；名称/代码/市场/报价币种 | CDP |
-| 分时图渲染 | ✅ SVG 269 元素（价格线+均价线+量柱）；港股时间轴含午休段 | CDP |
-| 日K + 复权标注 + 均线 | ✅ "前复权"（A股）；港股周/月K 如实标注"不复权"；MA5/10/20/60 显隐 | CDP |
-| 持仓保存与计算 | ✅ 100@1500@1453 → 市值 145,300.00 CNY · 盈亏 -4,700.00（-3.13%） | CDP |
-| 目标价保存 | ✅ 1400/1800 保存成功回显 | CDP |
-| 阈值重叠显式校验 | ✅ 1900>1800 → confirm 明确解释，取消不保存 | CDP（覆盖 window.confirm 捕获文案） |
-| 隐私开关遮挡 | ✅ 盈亏列 → ••••；footer 标注"仅展示层，数据未加密"；实例级开关（服务端 settings） | CDP |
-| 只看持仓筛选 | ✅ 过滤无持仓标的 + 盈亏列出现 + ★ 标记；重开浏览器后筛选被记住（访问端） | CDP |
-| 详情返回保留上下文 | ✅ 返回后市场 Tab 保持激活（列表不卸载，滚动/筛选天然保留） | CDP |
-| 快速切换标的防串数据 | ✅ 茅台详情未就绪即切腾讯 → 慢响应被 fetchKey 丢弃，最终显示腾讯图表 | CDP |
-| 触价降级（过期行情） | ✅ 行情时间 16:14 已过期 → 胶囊 title"行情已过期或不可用：触价标记暂停显示"、0 个标记 | CDP |
-| 胶囊拖动/吸附/记忆/防误触 | ✅ 拖到左缘 → 吸附 (8,195)、dock=left、localStorage 记忆、未误触展开 | CDP |
-| 重载持久化（实例 vs 访问端边界） | ✅ 业务数据（rev=8、四标的、持仓、目标价）来自服务端实例存储；localStorage 仅存界面偏好键（pos/panelPos/lastMarket/holdingsOnly/maVisible/capsuleSymbolId），无业务数据 | CDP |
-| 页面关闭停止刷新 | ✅ 设计即页面内定时器（无服务端常驻任务）；服务端缓存为惰性 TTL | 代码结构 + health |
+已归档 → `docs/verification-archive.md` §12.2（2026-12-08 环移）。
 
 ## 12.4 环境验证
 
@@ -150,63 +111,23 @@
 
 ## 12.5 客户端契约测试（2026-11-08）
 
-> **⚠ 已退役（2026-11-09，随 §12.10 vanilla 化）**：本节所述 `tests/client-contract.test.mjs`（React 浅渲染契约面）已删除，类名缝守卫未重建（缺口见 §12.11「已知缺口」）。本节仅作历史记录，勿当现行守卫引用。
-
-插槽契约（GLOSSARY「插槽契约」：bundle 挂载并完整渲染零未解析引用、转发 props 与快照形状一致）由 `tests/client-contract.test.mjs` 执有，9 用例全绿（全量 93/93）。机制：fake-slots 走真实 `apply()` 接缝取渲染函数，react 经 node:module resolve 钩子映射假实现（零新依赖、零 DOM harness），四态 UI 经 localStorage 种子走生产 `loadUi` 真实路径。
-
-| 用例 | 拦截的事故类 |
-|---|---|
-| list / detail / add / settings 四态全树渲染零抛错 | 渲染期自由标识符 ReferenceError → 插槽整体卸载（MARKET_LABELS、quoteMeta 两次历史事故的整类）；settings 态另守「区块挪进对话框时组合点漏改」类（12.7） |
-| 形状断言（undefined 且快照同名 prop = 违规） | 「快照改名字段、转发点静默失联」类 |
-| 命中面（.skc-capsule / .skc-panel 显式 `pointer-events:auto`） | 父层 `.skc-root` 为 none、继承即对真实指针全免疫——0d950f3 样式重写曾丢失该声明，胶囊拖动/点击全失效（线上实录，04c1993 修复） |
-| langObserver 生命周期（observe 被调、setup 不 disconnect、cleanup 才断） | effect 接线错位类（本次红案例：main.mjs 杂散 `langObserver.disconnect()` 使「跟随 DSH 界面语言」静默失效，红→绿修复留档） |
-| 类名缝渲染态（三态种子渲染树 className token ⊆ CSS 定义） | trendClass 前缀错配整类：JS 产出 `sk-up/sk-down/sk-flat` vs 样式表 `.skc-up/.skc-down/.skc-flat`，涨跌配色自首版起从未生效（2026-11-09 架构走查暴露，见 12.6） |
-| 类名缝源码全集（className/classList 静态扫描 + 动态生产者注册表，无豁免清单） | 死类/漂移整类：类名拼错、样式改名后 JSX 残留（修复时仓内并存 4 个死类，已删） |
-
-守卫有效性自证：向 `client/capsule.mjs` 渲染路径回灌自由标识符 → 契约测试 4 用例即红（`__contractProbeFreeIdentifier is not defined`）→ 还原转绿。构建期 `FORBIDDEN` 符号黑名单已退役，契约测试为泄漏类唯一守卫；`npm test` 为发布门。类名缝守卫同法自证（2026-11-09）：回灌 `sk-up/sk-down` 前缀 → 源码全集用例即红（`类名缝漂移：sk-up（生产者产出）、sk-down（生产者产出）`）+ trendClass 语义单测红 → 还原转绿。
-
-lifecycle 用例进程收尾多等约 4 秒属预期：effect 内 `refreshState()` 对相对 URL fetch 返回 rejected Promise → `.catch` → setToast → toast 自动消失定时器（≈4000ms）恰调度 1 次。
+已归档 → `docs/verification-archive.md` §12.5（2026-12-08 环移）。
 
 ## 12.6 类名缝修复与守卫（2026-11-09，架构走查发现 → 已修复并验证）
 
-事故：`trendClass` 产出 `sk-up/sk-down/sk-flat`，样式表定义的却是 `.skc-up/.skc-down/.skc-flat`——前缀差一字符，红涨绿跌自 20736d7（v0.1.0 首版）起从未生效；capsule/list/detail 全部消费点无色（A股语境红涨绿跌即核心信息编码）。
-为何 89 用例没抓住：`trendClass` 不在任何测试面（client-ui.test.mjs 连 import 都没有），契约测试只对 CSS 文本做「规则存在」正则，从不校验「JS 产出的类名落在 CSS 里」——类名缝（CSS↔JSX）零对齐面。同缝此前已有一起事故（0d950f3 样式重写丢 pointer-events，04c1993 修复时也只补了 CSS 正则这一半守卫）：两次事故同缝，缝的形状错了，不是手滑。
-
-修复：
-1. `fmt.mjs` trendClass 前缀统一为 `skc-*`；
-2. 删除 4 个无规则死类（守卫零豁免通过的前提）：`skc-dock-*`（capsule.mjs）、`skc-add-tabs`/`skc-add-known`（add.mjs）、裸 `skc-detail`（detail.mjs 容器；`.skc-detail-head`/`.skc-detail-title` 为真类不受影响）。四者均无 JS 钩子（client 内唯一 class 查询是 panel.mjs 的 `closest("button, input, label")`）。
-
-守卫（tests/client-contract.test.mjs 新增 2 用例，双层、无豁免清单）：
-- **渲染态**：三态种子经真实 `apply()` 接缝渲染，walkTree 收集全部 className token ⊆ `CSS_TEXT` 类名集（精确匹配，非前缀——前缀会漏放裸 `skc-detail` 这类）；
-- **源码全集**：提取 client/*.mjs 全部 className 字面量/模板片段/classList 调用；模板 `${}` 内只收三元备选（`cond ? " a" : " b"` 惯用法），比较操作数不收——守卫首个红案例即 `ui.view === "detail"` 被误当类名，修正提取语义后转绿；className 位置的非字面量表达式必须在**动态生产者注册表**登记（现仅 trendClass），未注册即红；
-- 单向断言（JS→CSS）：反向会被伪类/复合选择器打爆，不做。
-
-验证：npm test 92/92（含 trendClass 语义单测 1 用例 + 类名缝守卫 2 用例）；CDP 真机目检（Chrome headless，同 12.2 环境）——红涨 `+0.07%/+0.14%` → `rgb(229,72,77)`、绿跌 `-1.98%/-2.46%/-0.12%` → `rgb(43,181,150)`、平盘 `—` → `skc-flat` 命中主题次级标签色 `rgb(159,180,189)`，截图人眼复核通过。修复经 profile 软链直达本机 DSH 实例，页面刷新即生效（无需重装插件）。
+已归档 → `docs/verification-archive.md` §12.6（2026-12-08 环移）。
 
 ## 12.7 设置二级菜单（2026-11-09，用户需求 → 已实现并验证）
 
-需求：备份与迁移区块从列表层收进二级菜单，由设置按钮唤出。
-实现：面板头部新增 ⚙ 按钮（👁 ＋ ⚙ — 序）→ `ui.showSettings` 会话态（不落盘，`openPanel`/`closePanel` 双路复位）→ 复用 `skc-dialog` 全覆盖对话框（添加标的同款）承载 `BackupSection`；列表层不再常驻备份区，视觉减负。i18n 补 `app.settings` 双语（i18n.test 字典对齐守卫覆盖）。
-验证：npm test 93/93（settings 态渲染零抛错新用例 + 类名缝渲染态守卫扩为四态种子）；CDP 真机——头部按钮序正确、列表层确认无备份区、点 ⚙ 弹出「设置（备份与迁移）」对话框（内含导出/导入）、✕ 关闭与重开回路通过，截图人眼复核通过。
+已归档 → `docs/verification-archive.md` §12.7（2026-12-08 环移）。
 
 ## 12.8 对话框可读性地板 + 视觉密度修订（2026-11-09，用户实测反馈 → 已修复并验证）
 
-**根因（CDP 取证实锤）**：用户激活的玻璃皮肤将 `--dsw-alias-bg-base` 定义为 `rgba(12,26,38,0.55)` 且 `--dsw-alias-bg-elevated` 未定义——覆盖层的 `color-mix(…97%,transparent)` 会按比例**保留原 alpha**，对话框实际不透明度仅 ≈53%，又无 backdrop-filter，下层行文字清晰透出（「根本看不清楚字」）。面板同 alpha 但有 blur(14px) 故可用。
-**修法（三层表面统一）**：面板/对话框/toast/全局错误条改用「**相对颜色语法地板**」——`rgb(from var(--dsw-alias-bg-base,#1f1f1f) r g b / 1)` 取令牌色相、强制 alpha=1（主题自适应，浅色皮肤同样成立），前一行保留旧声明作老浏览器回落；保留 blur 做深度而非可读性依赖。
-**视觉密度修订**（金融终端式克制密度，全部在 `--dsw-alias-*` 令牌体系内）：分段式市场 Tab（active 填充 + 独立计数徽标 `.skc-tab-count`）、行距/内边距全面收紧、等宽数字对齐、主/危险按钮改填充式、输入框 focus ring、hover/active 120ms 过渡、`:focus-visible` 可达性轮廓、细滚动条、面板/对话框/toast 入场动画（只动 chrome，数据行不动画）、面板 `overflow:hidden` 裁齐圆角。
-**验证**：npm test 93/93（pointer-events 契约与类名缝守卫均完好，`.skc-tab-count` 纳入源码全集扫描）；CDP 真机三态截图（列表/设置对话框/添加对话框）——对话框与面板均为实底深色表面、零透底、文字清晰，人眼复核通过。
+已归档 → `docs/verification-archive.md` §12.8（2026-12-08 环移）。
 
 ## 12.9 语言缝清理与守卫（2026-11-09，用户反馈「中英文混乱」→ 已修复并验证）
 
-泄漏全量（node 字面量级 CJK 扫描取证）：
-1. `charts.mjs:18/71` 硬编码「暂无分时数据/暂无K线数据」——`detail.chart.empty.*` key 早已定义却从未被调用（词典死键）；改走 `t()`。
-2. `detail.mjs:152` 硬编码「市值…盈亏…」——`detail.holdings.meta` key 同样是死键；改走 `t()`（en: `Value {v} {ccy} · PnL {p} ({pct})`）。
-3. `targets.mjs:66-72` 中文错误串直通 422 `body.error` → 客户端 `tErr` 查无此码原样透出；改稳定代码 `invalid-buy-target`/`invalid-sell-target` + i18n `err.*` 双语 + `tErr` 升级为逗号多码逐段本地化。
-4. `identity.mjs` `MARKET_LABELS`（688454a 事故纪念品，零调用方）删除；`checkTargetRelation.message`（无 UI 消费的中文字段）移除，重叠文案归客户端 `t("detail.confirm.overlap")`（测试同步更新）。
-
-守卫：`tests/i18n.test.mjs` 新增**语言缝静态守卫**——扫描 client/*.mjs（除 i18n.mjs）全部字符串字面量，命中 CJK 即红（面向用户的文案必须全部经 i18n 字典，硬编码文案整类封死）。自证：回灌硬编码中文 → 即红 `charts.mjs:19 "暂无分时数据"` → 还原转绿（94/94）。
-
-验证：npm test 94/94；CDP 真机 en 模式（`document.documentElement.lang=en` 触发实时切换）——面板全树 58 个文本节点 + title/placeholder 属性零 UI 中文（残余 CJK 仅为标的名＝行情数据本名，任何语言保持原样）；en 版市值行实测 `Value 63,422.00 CNY · PnL -342.00 (-0.54%)`；UI chrome 全英（Watchlist / Position / Targets / A-shares）。
+已归档 → `docs/verification-archive.md` §12.9（2026-12-08 环移）。
 
 ## 12.10 客户端 vanilla 化（2026-11-09，实施计划 docs/plans/2026-11-09-client-vanilla-rewrite-implementation-plan.md → 已实现并验证）
 
@@ -306,27 +227,11 @@ qw 侧（竞态修复，2026-11-09）：
 
 ## 12.13 额度段形态修订：qw 同款文案（2026-11-10，Q16–Q18）
 
-- 额度段由双迷你条改为 qw 胶囊同款全名文案「GLM 82% · Copilot 97%」（数字常驻）；悬停提示与条样式退场（`.skc-qseg-bars`/`.skc-qbar*`/`.skc-qseg-tip*` 删除，「提示：」两条用例删除）。
-- 保留：待处理琥珀点、单条/无数据/过期（变暗 + title）规则、分隔线、44px 热区、窄屏降级、分区点击与面板水平推出。
-- `quotaSegmentModel` 契约不变（tooltip 字段保留、文案版未使用）；渲染复用既有 `.skc-qval/.skc-qwarn/.skc-qdanger`，分隔符仅两条都有数时显示。
-- 测试：全量 193/193/0；bundle 重建幂等 sha `8068685b…4a93f`。
-- 决策记录：ADR 0003 第 10 条（宽度约 290px 由主人接受，推翻 0002 的宽度否决理由）。
+已归档 → `docs/verification-archive.md` §12.13（2026-12-08 环移）。
 
 ## 12.14 合并胶囊文字溢出修复（2026-11-10，主人实测发现 → 已修复并验证）
 
-现象：文案版上线后，较窄窗口下「Copilot 54%」的百分号溢出胶囊背景之外（主人截图）。
-
-根因（两层，均以 Chromium 实测取证，探针 `.dsh-research/merged-capsule-impl/textform-*`）：
-1. **≤520px 的 `max-width:52vw`** 把胶囊钳得比文案窄：420 视口实测 seg 右缘超出胶囊右缘 4px；
-2. fixed 宿主 shrink-to-fit 被视口剩余空间压窄时，flex 压缩额度段——四路位置钳位（挂载/拖动/释放/视口 resize）不含「胶囊内容变宽」这一路径，额度文案到货后无人重钳。
-
-修复（sk `…`，全量 193/193/0，bundle `a81f549b…92`）：
-- `[data-seg]{flex-shrink:0}`：分区不参与 flex 压缩；
-- `.skc-stack{align-items:flex-start}` 与 `.skc-capsule{width:max-content}`：胶囊恒为内容全宽；
-- `ResizeObserver`（胶囊尺寸变化 → 重跑视口钳位，jsdom 守卫跳过，dispose 断开）；`measureSize` 改以胶囊 rect 为准（宿主可能窄于胶囊）；
-- ≤520 放开 `max-width:52vw` 为 `max-width:none`（防出屏交给位置钳位；≤480 compact 已隐藏名称）。
-
-验证：420 视口实测 seg 右缘 401 < 胶囊右缘 412（不再溢出）；1280 视口同验；截图 `textform-narrow-capsule-3x.png` / `textform-capsule-3x.png`。
+已归档 → `docs/verification-archive.md` §12.14（2026-12-08 环移）。
 
 ## 12.15 位置继承与四场景活体验证（2026-11-10，Q19–Q20）
 
@@ -344,17 +249,7 @@ qw 侧（竞态修复，2026-11-09）：
 
 ## 12.16 UI 优雅化重构 + impeccable polish + 实拍守卫工具（2026-11-10）
 
-全案与决策记录：`docs/ui-redesign.md`（功能清单/设计现状/令牌修正/钉死契约串/Round 2 记录）。要点：
-
-- **样式层重写**（保留 client-dom.test.mjs 钉死的全部 CSS 契约串）：修正 4 个失效令牌（`border-secondary`/`bg-elevated`/`bg-hover`/`label-warning` 不存在于 DSH 主题，恒走硬编码回退），换真实 alias 阶梯；footer emoji 字形（👁⚙⟳⊞✕）全换 `client/icons.mjs` 线性 SVG；分段 Tab、ghost/soft-primary/danger 按钮体系、品牌点头部（行情异常转警示红）。
-- **impeccable polish**（craft-floor/operate 清单）：`::selection`/`caret-color` 主题化、`.skc-btn:disabled` 补齐、图表加载改 shimmer 骨架（reduced-motion 守卫内）、教学式空态、列表行键盘可达（tabIndex + Enter/Space）、toast `role="status"`、图标钮 `aria-label`。
-- **图表主题跟随**：轴文字/昨收线走 `style` 属性 + `var(--dsw-alias-label-tertiary)`（SVG 表现属性吃不到 var()）；MA5 `#e8e8e8`（深底遗产、浅色不可读）改 `#94a3b8`。
-
-**实拍抓获的存在性 bug（hidden 击穿）**：`.skc-layer{display:flex}` 作者优先级压过 UA `[hidden]{display:none}`——列表视图下详情覆盖层恒渲染、详情视图下列表层不隐藏（双层叠渲染）。vanilla 重写（12.10）引入、jsdom 不做 CSS 级联故全量绿也测不出，存活 1 天后由 CDP 截图人眼复核抓获。修复：`:host [hidden]{display:none !important}` 全局守卫（唯一 important；样式串已入 client-restyle.test.mjs 回归钉）。**教训：hidden 属性存在 ≠ 实际渲染；渲染层改动必须实拍。**
-
-**实拍守卫工具（retro 收编，取代 /tmp 即兴重写）**：`scripts/cdp-shot.mjs`——指纹探针（新串在/死串不在）+ 键盘路径开面板 + 三视口截图（桌面面板/窄屏 sheet/详情）+ 双层叠渲染哨兵（列表视图下详情层 computed display 必须 none，即 hidden 击穿类的直接观测面）+ console error 计数 + `--down` 括号 trick 杀 chrome。运维纪律：起 chrome 一律 run_in_background（行内 `&` 吊挂输出管道）、build/test 前 chrome 进程数必须为 0（headless chrome 曾把整机 load 顶到 45、npm test 22s→700s、esbuild 卡 D 态）、`pkill` 必加 `[c]` 括号 trick（忘加曾 SIGTERM 自杀，012）。
-
-验证：全量 `npm test` 绿（新增 `tests/client-restyle.test.mjs` 终态 11 用例：图标契约/footer 图标化/quote-error 状态类/令牌卫生/原生面与状态面/行键盘可达/hidden 守卫/emoji 零回潮；用例总数以命令输出为准）；构建指纹探针两轮（rev `5087049fc711` → `c6a83a293ae9`，下发字节与 `lib/client.js` 逐字前缀相等，client-only HMR 免重启）；CDP 三轮截图修复前后对照（双层叠渲染 → 单层干净），人眼复核通过。
+已归档 → `docs/verification-archive.md` §12.16（2026-12-08 环移）。
 
 ## 12.17 手机软键盘丢失修复（2026-11-10，主人 Android 实测反馈 → 已修复并验证）
 
@@ -374,51 +269,15 @@ qw 侧（竞态修复，2026-11-09）：
 
 ## 12.18 footer 精简：合并开关与说明文案迁入设置（2026-11-10，主人反馈 → 已实现并验证）
 
-主人截图反馈：footer 的「合并/拆分胶囊」切换钮与底层说明文案（免费行情延迟/数据边界）碍事。
-
-变更：
-1. **footer 只留一行五钮**（胶囊标的 picker + 隐私/添加/设置/刷新/关闭），合并切换钮与说明文案移除；
-2. **设置对话框重排**：标题从「设置（备份与迁移）」改「设置」，新增「显示」区承载——「合并显示 quota」checkbox（仅 quota-watch 能力在线渲染，语义沿用 quotaMerge 持久偏好）+ quota.merge.hint 说明 + app.data-boundary 数据边界说明（自 footer 迁入的静态版）；备份与迁移区原样保留（自带节标题）；
-3. i18n：删 `app.footer`/`app.footer.privacy`（footer 文案退役），新增 `settings.display`/`quota.merge.hint`/`app.data-boundary`；`app.settings` 值改「设置」。
-
-**连带修复（主人截图暴露）——骨架静态文案语言实时跟随**：主人截图即中英混排（"Watchlist" + “6 个自选”）：挂载时语言 en、locale 特性后置 zh → 骨架化后 construction 时定格的文案不随 `onLangChange` 刷新（12.9 的实时切换语义被骨架化打破）。修复：panel/list/add 的 render/update 重套 `t()`（title/picker/按钮 title/设置区/市场 Tab/直连区/筛选文案——纯属性写，零重建，软键盘保活不受影响）。回归钉：三语言轮换断言（client-restyle.test.mjs）。
-
-迁移说明：quota-merge 的 DOM 契约自 `.skc-footer` 迁至 `.skc-dialog--settings`（data-action 保留、aria-pressed → checkbox checked）；`.skc-quota-merge-on` 钉死串保留（现在着色设置行 label）。
-
-验证：全量 `npm test` 212/212/0（重写 client-dom footer 合并开关用例、更新 quota-integration 选择器与 checked 断言、i18n data-boundary 断言、restyle +2）；CDP 实拍——footer 钮序 `privacy,add,settings,refresh,close`、零合并钮零说明文案，设置对话框合并开关（checked=true）+ 双说明文案 + 备份区在位，截图留证；HMR 下发确认。
+已归档 → `docs/verification-archive.md` §12.18（2026-12-08 环移）。
 
 ## 12.19 隐私开关退役 + footer 持仓开关（2026-11-10，主人反馈 → 已实现并验证）
 
-主人反馈：隐私开关（实例级金额遮挡）自用无价值；建议该位置改放「只看持仓」，开时列表才显持仓信息。
-
-变更（采纳主人方案并前进一步）：
-1. **footer 隐私按钮移除**：隐私遮挡自 UI 退役。实例 `privacyMode=false`（迁移前实证，无卡死风险）；服务端 `privacyMode` 字段与 routes/校验保留兼容（无 schema 变更），展示层遮挡路径（maskIf/MASK）代码保留但仅 API 可达时惰性生效——既有隐私遮蔽测试零改动全绿。
-2. **footer 第一位 → 持仓开关**（公文包图标 `wallet` 新增 icons.mjs）：`data-action="holdings"`，aria-pressed + `.skc-toggle-on` accent 着色，与列表筛选同源 `ui.holdingsOnly`（持久偏好不变）。开态即原「只看持仓」语义：行显示盈亏金额/比例，关态显目标价徽章。
-3. **筛选栏整个退役**：「只看持仓」迁 footer 后，筛选栏只剩刷新按钮——与 footer 刷新纯重复，一并移除（Tab 下直入行区，footer 单一刷新入口）。`.skc-filterbar`/`.skc-filter` CSS 与 i18n `privacy.on/off` 键同步删除；`backup.privacy-note` 去「隐私开关不加密」从句。
-
-验证：全量 `npm test` 212/212/0（restyle footer 钮清单 privacy→holdings、icons 契约清单更新，隐私遮蔽/组合/integration 用例零改动全绿）；CDP 实拍——footer 钮序 `holdings,add,settings,refresh,close`、筛选栏零残留、持仓开关 accent 开态着色正确（截图留证，浅色主题令牌同步验证）；当前实例无持仓数据（quantity 全 null）→ 只看持仓行区为空属正确行为，盈亏行显示由既有 jsdom 用例（quantity 夹具）覆盖；HMR 下发确认。
+已归档 → `docs/verification-archive.md` §12.19（2026-12-08 环移）。
 
 ## 12.20 面板设计语言对齐 qw（毛玻璃复刻，2026-11-10，主人反馈 → 已实现并验证）
 
-主人反馈：sk 面板风格要与 qw 面板统一——毛玻璃复刻、关闭钮右上、二级返回左上。
-
-**qw（.dqw-panel）设计 DNA 提取**（`dsh-quota-watch/lib/client.js`）：面板 = `bg-base 86%` 单层 color-mix + `blur(14px) saturate(1.3)` 真实半透明毛玻璃 + radius 10 + 单层阴影 `0 8px 24px .25` + 无 supports 回落实底；header 无分隔线（title 11px flex + 动作钮右侧内联）；关闭 24×24 ghost r6 右上、二级返回 28×28 ghost 左上；按钮 = 透明底 hairline 边 10px opacity .72 hover 交互面；次要区分隔 = **dashed** 虚线；密度 10-11px。
-
-**sk 差距梳理与对齐**（12 项，详见本节与 ui-redesign.md）：
-1. 毛玻璃：sk 原为 layer-2 94% 双层叠涂**全不透明**（12.8 为玻璃皮肤可读性引入）→ **复刻 qw 配方**（bg-base 86% + blur(14px) saturate(1.3)，supports-not 回落实底）。computed 实证：`blur(14px) saturate(1.3)`、alpha 0.47——页面文字透面板被柔化，与 qw 同观感；
-2. 圆角 14→10；阴影对齐单层；max-height 对齐 `calc(100dvh - 24px)`；
-3. sheet 去抓手/特殊圆角（qw sheet 即普通面板贴底）；
-4. 头部去 border-bottom（qw 无分隔线），标题 13px→12px 收敛；品牌点与行情异常警示点保留（sk 身份记号）；
-5. **关闭钮迁 header 右上**（24×24 ghost r6，`data-action="close"` 保留）；footer 不再放关闭；
-6. 按钮对齐 qw panel-action：透明底 hairline 边 10.5px、opacity .78→hover 1、hover 交互面（primary/danger 变体保持语义色）；
-7. 分隔语言改 **dashed**：备份区 border-top、目标价节 border-top（qw models/reset 同款）；
-8. 对话框/toast 地板同配方 86%+blur（对话内覆盖层与面板同质）；
-9. icon-btn 26→24 r8→r6（qw close 尺寸）；
-10. chartbox 圆角 8；二级返回按钮已在左上（无需动）；footer 保留（sk 功能密度需要，qw 无 footer）。
-
-**已知取舍**：玻璃皮肤下 bg-base 半透明时，86% 单层会比 12.8 的不透明地板更透——这是 qw 同款取舍（强 blur + 短面板），主人指名要这个观感；可读性若在某皮肤下不达标，回退通道是 `@supports not` 分支 + 单独皮肤调 token。
-
-验证：全量 `npm test` 212/212/0（关闭钮用例迁 header、restyle footer 清单去 close）；CDP 实拍——毛玻璃透字效果、radius 10、header 右上关闭、footer 无关闭（computed backdropFilter/bg 断言 + 截图留证）；HMR 下发确认。
+已归档 → `docs/verification-archive.md` §12.20（2026-12-08 环移）。
 
 ## 12.21 二级菜单透字修复（2026-11-10，主人手机实测反馈 → 已实现并验证）
 
@@ -480,20 +339,7 @@ qw 侧（竞态修复，2026-11-09）：
 
 ## 12.23 设置页重排——方案 B 行式设置列表（2026-11-11，主人拍板 → 已实现并验证）
 
-主人反馈设置页编排混乱（「显示」区顶上放数据边界说明、开关 label accent 高亮像链接、备份区无覆盖警示），三方案（A 分区卡片 / B 行式列表 / C 最小改动）拍板选 **B**。
-
-结构（`.skc-settings-body` 行式列表，块间 dashed 分隔）：
-1. **合并显示 quota 行**：左标签右 **switch**（`skc-switch`：34×20、track checked=brand-primary、thumb=`switch-thumb` 令牌、纯 CSS 无依赖）；`data-action="quota-merge"` 契约保留，`skc-quota-merge-on` 钉死串改着色行标签（开态 accent）；
-2. **导出备份行**：整行 `<a href="/stock-kanban/export" download>`（契约保留），副行「下载 JSON 到本机」，行尾 chevron；
-3. **导入备份行**：整行 `<button>` → 文件选择，副行「覆盖模式：替换当前全部数据」**常显警示**（原仅在确认弹层）；
-4. **页尾脚注**：数据边界说明（app.data-boundary，caption 弱化）——自「显示」区顶部迁出（它不是显示设置）；
-5. 「显示」节标题与 `settings.display`/`backup.title` 键删除（行自描述，零死键）。
-
-i18n 新增：`backup.export.hint`/`backup.import.hint`。语言实时跟随覆盖新行（render 重套 t() 清单已含 merge/hint/footnote）。
-
-实施实录（一次性验证脚本抓获）：备份行 helper 误用行类名造成标签嵌套重复渲染——已修正（内层=`skc-setting-main`）。CDP DOM 契约实拍：三行（合并显示 quota/导出备份/导入备份）+ 三副行 + switch checked + 脚注 + export href 全部在位；多恢复标签页抢占截图框位问题未影响 DOM 断言（视觉观感由主人设备复核）。
-
-验证：全量 `npm test` 213/213/0；HMR 下发确认。CDP DOM 契约实拍（真实挂载实例）：三行（合并显示 quota/导出备份/导入备份）+ 三副行 + switch checked + 脚注 + export href 全部在位；像素截图受 headless 多恢复标签页抢占限制未框中面板（工具层噪声，非产品问题）——视觉观感由主人设备复核（HMR 刷新即见）。
+已归档 → `docs/verification-archive.md` §12.23（2026-12-08 环移）。
 
 ## 12.24 分组内拖拽排序（2026-11-10，/impeccable shape 定稿 → 已实现并验证）
 
@@ -929,10 +775,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 
 ## 12.51 评审建议落地：/health 强断言 + EOL 治理（.gitattributes * -text）
 
-- **建议 1（/health 强断言）**：routes.test /health 用例升级——先拉一次 `/quotes` 触达 (提供方,市场) 键，再断言 `providers.tencent.cn` 嵌套形态（failures=0、lastOkAt>0）+ /quotes 行 source 断言；解决 R2-1 定性的「计划断言与仅触达键设计自相矛盾」。修正一处初版失误：startServer 已默认种入 SYM，addSymbol 撞 duplicate——直接复用现标的。
-- **建议 2（EOL 治理，战后微战役按主人指令提前落地）**：新增 `.gitattributes` 全仓 `* -text`（EOL 翻译全禁）——检出即精确 blob 字节，`.gitattributes` 优先级高于 `core.autocrlf`（含 Git for Windows **系统级**默认），三类 autocrlf 伪红从根上消除：①data-provenance 字节哈希守卫；②status 幻影 M；③ci-parity 新克隆重灌 CRLF。落地过程实录：`git add --renormalize .` 在 `-text` 新滤镜下会把工作区 CRLF **原样入暂存**（131 文件全行翻转，方向相反）——正确姿势为 reset 后只 add .gitattributes、再 `git checkout -- .` 重写工作区（130 个 CRLF 文件归 LF，全仓 `w/crlf` 归零）。既有 cat-file 写回补丁（§12.44 Task 0）不再需要，未来新克隆天然 LF。
-- **测试**：全量 `npm test` **426/426 通过**（routes 18 含升级后 /health 强断言）。
-- **运行时影响**：零——两项均为测试/仓库基建，不进 npm 包（0.3.5 与 0.3.4 运行时产物一致，如实告知主人）。
+已归档 → `docs/verification-archive.md` §12.51（2026-12-08 环移）。
 
 ## 12.52 行情链单一权威（ADR-0007）：chain.mjs 落地 + resolveDirect/K线并链 + cn/hk 备源腿
 
@@ -1089,15 +932,11 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 
 ## 12.61 v0.3.10 发版（§12.59 数据口径 + §12.60 名称覆写 攒批收口）
 
-- **发版前 dry-run 门（新链首跑实录）**：两次 dry-run 均因深交所接口对本机瞬时 RST fail-closed（重试间隔内未恢复）——按 2026-11-16 节奏条款裁决：**不绑架发版**，本版携带今晨 12:04 已 apply 的池数据（ee09ecf，同交易日漂移 ≈ 0），diff 门跳过；fail-closed 保证无任何半成品数据落盘。下次发版的 dry-run 覆盖本缺口。
-- **发版链**：bump 0.3.9→0.3.10 → build（版本字面量 `grep -cF '"0.3.10"'` lib = 1）→ `chore(release)` aaf0dcd → **ci-parity OK @ aaf0dcdd**（465/465，干净克隆）→ 轻 tag → push main + tag（tag 单次推）→ release-monitor：CI run `43804795155` success（04:34:01Z）→ npm 三键 `latest=0.3.10`（RELEASE_LIVE=yes，published 04:35:21Z）。
-- **tarball 核证**（发布包逐项）：`lib/client.js` 与本地构建**逐字节一致**（cmp）；`src/markets/search.mjs` 含 `overlayPoolNames`（ADR-0008 在包内）；`data/etf_stocks.json` sh518850 =「黄金ETF华夏」（§12.59 在包内，sha256 前缀 fe6b8720b7dfc469）。
-- **本版内容**：池数据全量重刷（ETF 名称口径 948 条改名）+ 搜索名称行情覆写（ADR-0008）+ 文档四件（ADR-0008/数据节奏/GLOSSARY/AGENTS 索引）。
-- **升级与实页**：`dshm_upgrade` 0.3.9→0.3.10 完成（npm 精确版）；宿主重启已完成（主人 2026-11-16 确认「重启好了」）。**实页点验闭环（2026-11-16 主人复核）**：添加标的搜 `518850` 显示「黄金ETF华夏」，与面板一致——覆写链在真宿主页生效，§12.60 的用户可见闭环就此完成。残留：行情链全挂时的池名兜底路径（fail-open）GUI 未演练，仅 jsdom 覆盖；无人工触发场景，留观。
+已归档 → `docs/verification-archive.md` §12.61（2026-12-08 环移）。
 
 ## 12.62 验证记录体制改革：判例法定位成文 + 机读事实禁手抄 + 发布后单笔 bookkeeping + 归档线（主人质疑「一直新增、发版后还要更新等 commit」，钢人裁决四条全落）
 
-- 裁决正文即本文件头「记录纪律」四条 + AGENTS「仓库事实」条款（决策单一权威在这里，本节只留事件指针）；正反方论证为口头裁决不另存档。事实底座：裁决时点 1007 行/59 节/近 3 天 46 笔 commit 触碰/发版后两笔记账 commit 实况。§12.61 的手抄机读事实系历史不回改，此后按新纪律执行。
+已归档 → `docs/verification-archive.md` §12.62（2026-12-08 环移）。
 
 ## 12.63 retro 落地：夹具 ASCII 守卫 + searchRoute 接线守卫 + AGENTS 两处措辞（S3/S4 不纳入）
 
@@ -1272,3 +1111,99 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 **触发器（重开议题条件）**：上游任一免费源开始供应隔夜时段实时数据（判据：隔夜盘中 quoteTime / 分时点位随隔夜推进）时，重开 `ACTIVE_WINDOWS` 覆盖隔夜时段的轮询扩展议题——届时扩窗才有数据收益，当前扩窗＝空转轮询 + Yahoo 429 风控暴露。
 
 **巡检机制（2026-12-07 定，主人拍板「等数据、不发版」）**：DSH 定时任务每周一北京时间 10:30（＝美东周日晚 21:30，隔夜场进行中；12-12 周六为首五个自然日但恰逢美股周末休市窗，故首检顺延至 12-14）跑隔夜供数探针周检；检出供数即按上条触发器重开议题并发版。
+
+## 12.78 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（2026-12-07，未发版）
+
+**来源**：/improve-codebase-architecture 单项裁决（钢人：反方「唯一事故只是一枚卡死的 chip、服务端才有真 bug」；正方「触发条件是打开面板、ADR-0004 承诺被架空而测试全绿、同日两起是结构」）。决策正文单一权威＝ADR-0004 追记「切片契约的跨缝核对」；术语＝GLOSSARY「变更切片」「快照」。
+
+**红证据（修复前）**：一次性探针（真实 store + fetch 桩 + 真实 panel，仓库外临时文件）——breadth 响应逐字段相同的第二拍仍 emit `{quotes:0, business:false, ui:[], breadth:true}`，picker `<option>` 身份不保；对照组（响应为 null、无新引用）身份保持。转正为 `tests/client-slice-seam.test.mjs` 首条；双态检出：暂存修复后旧代码红在「同内容 breadth：生产者不 emit」，恢复后 13/13 绿。
+
+**修复**：`client/store.mjs` `deriveChanged` 对 `breadth` 改内容指纹（剔 `fetchedAt`，与报价行同口径）；五处消费者的门未动。`npm run build` 重建 `lib/client.js`，重建后 sha 一致（产物新鲜）。
+
+**矩阵**：11 个 ui 键逐行经真实 setter → 扇出 → 真实视图，一次全绿（现有门是齐的）。`maVisible` 行须先切 K 线档——分时档的指标行是昨收图例，属夹具口径非缺陷。守卫：`DEFAULT_UI` 键集 ≡ MATRIX 行集。核对副产物：`quotaCapable` 全仓无 DOM 读者、`quotaMerge` 读者只有 quota-embed（ADR 追记「空结构键」）。
+
+**提交与在役（同日回填；主人指令「提交 + 热部署 + 全部可做的验证」）**：
+
+- **提交**：`823bb58` fix(client)（`client/store.mjs` 一处 + 重建 `lib/client.js` + 13 条测试）→ `e82b378` docs。未 push、未发版；在役为热部署同源字节，下次发版 + `dshm_upgrade` 幂等收口。
+- **热部署**：`node scripts/hot-deploy.mjs lib/client.js`（装机包为 npm 实体目录、无 client/ 源码，仅需此一文件）。部署前在役 `lib/client.js` 与 0.3.16 发布产物逐字节一致（nlink=2）；部署后 cmp IDENTICAL、nlink=1（断链），备份 `.dsh-research/stock-kanban-hotdeploy/2026-12-07T11-01-26/`。纯客户端改动：硬刷新即生效，**宿主未重启**。
+- **活体验证（现场红→绿，条件对齐）**：同一 headless tab、同一「港股」Tab、同 60s 节拍、各 3 拍 `/breadth` 轮询且响应内容逐字段相同。
+  - 旧产物（页面指纹 ≠ 本地产物，读数见日志）：picker `<select>` childList 变更 **15 = 3 拍 × 每拍 5 条**（`replaceChildren` + 4 个市场分组 append），22 个 option 身份全不保。
+  - 新产物（硬刷新后指纹 page==local）：同条件 childList 变更 **0**、option 身份全保、页面错误 0。
+  - 该 Tab 的 header 为空（涨跌家数只在 A 股 Tab 显示）——旧产物在非 A 股 Tab 的每拍重建对用户零收益，即「`pollBreadth` 不看 `lastMarket`」的现场形态。
+- **实拍**：`scripts/cdp-shot.mjs --check` + 全轮——指纹 page==local、面板 360×403、双层叠哨兵 ✓、五图 `/tmp/skc-shots-slice-seam/202612-07T1105-*` 目检无回归。console 1 条 = `favicon.ico` 404（`performance` 资源表查实 URL：浏览器自动请求、宿主固有，非插件资源；插件自身请求全 200）→ 脚本退出码 4 仅该项。
+- **ci-parity**：`scripts/ci-parity.sh` @ `e82b378`——无宿主布局克隆 `npm ci` + 全量 574/574 + 构建 + 产物新鲜度，OK。
+- **探针自伤实录（供复用者避坑）**：页内包装 `fetch` 时把原生函数存进对象后以方法形式调用 → `Illegal invocation` → 该 tab 内插件行情/宽度请求全败、header 显示「行情服务异常」。首轮旧产物读数因此**作废**（breadth 响应 0 条；select 变更 5 条系 quoteMetaError 首次出现引发的一次合法重建）。修法 `Reflect.apply(origFetch, window, args)`。判别信号：`breadthBodies` 为空或页面错误条非空 → 读数作废；包装 fetch 的活体探针先看错误条再信读数。
+- **证据落盘**：`.dsh-research/stock-kanban-slice-seam-probe/`（探针脚本、两侧读数、热部署与实拍日志、ci-parity 日志；产物 sha 与页面指纹以日志为准，不手抄）。
+- **探针转正（同日，主人指令）**：一次性探针收编为 `scripts/cdp-poll-probe.mjs`——判读规则 `judgeReading`（INVALID / REBUILT / STABLE）与页内探针源码作为导出，由 `tests/cdp-poll-probe.test.mjs` 在 jsdom 内真跑钉死：包装层以 `this === window` 调原生 fetch（当日自伤的回归钉——替身裸调即抛）、重建按 MutationObserver 回调批次计、breadth 内容去重剔 `fetchedAt`、卸载还原；全量 574→579。正式工具活体冒烟（新产物）：`status` / `reload`（指纹 match）退出码 0；`probe official-smoke 2 150000` → `verdict: STABLE`、2 拍零重建、option 身份全保，读数 `official-smoke.json` 落证据目录。指针：AGENTS「活体轮询拍探针」、tech-notes §13「行为取证」。
+- **retro 落地（2026-12-07 晚，/retro 六项）**：`scripts/cdp-shot.mjs` 已知宿主噪声分类——favicon.ico 404（DSH web 无 favicon、浏览器自动请求，§12.28 起每轮重复排查）改计独立 `known host noise` 行、不计 console 错误闸，退出码 4 恢复「插件侧错误」语义；`AGENTS.md` / `scripts/ci-parity.sh` 本机绝对路径净化为 `~` / `$HOME` 形态（公开仓卫生）。活体验证：硬刷新后 `--check` 退出码 0（改前同场景 4）。
+
+**未验证项**：
+
+- 移动端 sheet 视口下未做同款探针；真机的布局抖动、原生 `<select>` 展开态是否受重建影响属观感，未目验（实页 DOM 身份已在桌面视口实证）。
+- breadth 内容真变时仍走整体 `render()`（至多每 60s 一次、仅数字变动时）；header 活区化列为后续，未做。
+
+**指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`（本地全量 579/579）；单文件 `node --test tests/client-slice-seam.test.mjs tests/cdp-poll-probe.test.mjs`；`scripts/ci-parity.sh`；活体取证 `node scripts/cdp-poll-probe.mjs probe`（用法、退出码与判读规则见脚本头注）。
+
+## 12.79 v0.3.17 发版（2026-12-07，§12.78 的修复出补丁版）
+
+**内容**：tag 区间 `v0.3.16..v0.3.17` 共 8 笔（3 笔 0.3.16 发版后的 docs、§12.78 的 fix + 3 笔 docs/chore、发版提交）。服务端可执行代码零改动（`src/sessions.mjs` 仅文件头注释随 §12.77 补全，非注释差异行为空）；用户可见仅一项——面板打开期间不再每拍重建 chrome（§12.78）。其余为测试、工具（`scripts/cdp-poll-probe.mjs`）与文档。
+
+**发版前**：
+
+- **敏感信息终审**（公开仓 + npm 发包，主人指令「先查，干净才发」）：4 笔本地提交新增 935 行（不含产物）与 `lib/client.js` 全文件——密钥 / 凭据类大小写不敏感零命中，绝对路径 / 主机名 / 内网线索零命中；模式命中 3 处均为回环地址与本地工具路径（与既有 `cdp-shot.mjs` / `cdp-eval.mjs` 头注同款）；文档 diff 逐行人工复核（扫描不等于审阅）。推送前固定动作：lockfile `resolved` 全部指向公共 registry、零镜像域名。
+- **发版链第 1 步 `scripts/refresh-pools.mjs` dry-run**：fail-closed——首个来源（深交所 A 股报表）`fetch failed`，整体判失败、零写入（`git status` 自证），与 `data/README.md` 所记深交所 IP 级封锁同形态。按节奏条款本版不带 data 变更；下次发版再跑。
+- **发版提交**：`0b46c7f` `chore(release): 0.3.17`（`package.json` + 重建 `lib/client.js`，与 0.3.16 同形；产物版本字面量 `grep -cF` 命中 1、旧版残留 0）。
+- **ci-parity** @ `0b46c7f`：无宿主布局克隆全量 579/579 + 构建 + 产物新鲜度，OK。
+
+**发布**：轻量 tag `v0.3.17` → `0b46c7f`；`git push origin main v0.3.17`（pre-push 钩子跑全套 + 产物新鲜度）；`release-monitor.sh iasiv5/dsh-stock-kanban v0.3.17 dsh-stock-kanban 0.3.17` 两阶段——publish workflow 成功（同 tag 仅 1 条 run，无竞速），npm per-version 200、dist-tags.latest 推进、packument time 推进，`RELEASE_LIVE=yes`。机读事实（run id / 时间戳 / 三键）不手抄：`/tmp/rel-0-3-17.log`，副本与 ci-parity、dry-run 日志同在 `.dsh-research/stock-kanban-slice-seam-probe/release-0.3.17/`；可查命令 `npm view dsh-stock-kanban dist-tags`。
+
+**上架核证**：`npm pack dsh-stock-kanban@0.3.17` 下载 tarball——包内 `lib/client.js` 与仓库 HEAD 产物逐字节一致、版本 0.3.17、37 个文件（files 白名单，不含 client/ 源码与 scripts/）。
+
+**本机升级与生效**：
+
+- `dshm_upgrade` 0.3.16 → 0.3.17（整包替换；此前热部署的断链件随之收口，nlink 恢复为 2；无残留临时件 / 孤儿）。工具提示「需要重启生效」——如实登记：服务端可执行代码两版零差异，重启对本次发版非功能必需；升级当时未重启（重启须主人同意），随后主人指令重启，见下「宿主重启与复核」。
+- **生效判据（不重启）**：`scripts/cdp-poll-probe.mjs reload` 硬刷新后页面 bundle 指纹 ≡ 本地 0.3.17 产物（match），`status` 同；装机 `lib/client.js`、`src/` 全目录与仓库 HEAD 逐字节一致；仓库 `node_modules` 未被升级动作清掉；DSH 健康 GET 200。主人浏览器侧刷新页面即取到 0.3.17。
+
+**宿主重启与复核（同日 22:22，主人指令）**：
+
+- `dshm_restart`（app-exit 通道）→ systemd 22:22:53 拉起新进程；journal 仅旧进程退场一条（`status=75`），此后无错误。
+- **服务端**：`/stock-kanban/health`、`/state`、`/breadth` 均 200——22 个自选、rev 不变；账本为新账：腾讯 / 腾讯美股 / OKX / 雪球零失败，`eastmoney.us` 仍在退避（`secid-transport`，封锁未解）；涨跌家数 push2 腿 502 → 新浪腿接管（降级链按设计）。重启后服务端重取涨跌家数（盘中冻结快照 → 收盘后终值），客户端收到一次内容真变并合法刷新一次。
+- **认证基线（know-how 040 §4，入口 B）**：`/` 302 → 前缀根页 303（Location `/auth/login?returnTo=%2F`）、`/verify` 303、前缀 `/verify` 303、`/auth/login` 200、公开 `/auth/verify` 404 guard——六项逐项吻合。注：直打 3080 的 `/verify` 回 404 不是判据（040 明文），量错端点会虚惊。
+- **客户端**：`cdp-poll-probe.mjs reload` 指纹 ≡ 0.3.17 产物、胶囊挂载、错误条为空；`probe post-restart 2 150000` → `verdict: STABLE`、2 拍零重建、option 身份全保（读数 `post-restart-probe.json` 落证据目录）。
+- **升级后必查（know-how 索引逐条）**：051 核对 PASS 6 / FAIL 0（1 条 INCONCLUSIVE 系检测器在多版本 store 下定位不到目标，非通过）；改用专用工具 dry-run 复核——052 在位（本会话「Agent Teams 可用」互证）、053 在位（`grep -c 5e3`=1，mtime 为 rc.5 重放当日，运行时目录今日零变动）；050 无原地覆写（热部署走 rename，`dshm_upgrade` 仅动 web profile）；014 为桌面机专属，不适用。**两点如实登记**：① `hotfix-reapply-052-053.mjs --dry-run` 对已打补丁的 rc.5 文件报「可打」而非「已打」，与权威判据不符——该工具的幂等判断待核；② 索引 [031] 要求发版前 lock 根版本三行同版，本仓 `package-lock.json` 根版本自 0.3.15 起未随发版同步（0.3.16 同样未同步，本次沿用仓内先例）——对安装零影响（tarball 不含 lock，npm 以 package.json 为准），属仓库卫生欠账——同日主人指令补齐（主人拍板）：lock 根两处对齐 0.3.17（恰 2 行，依赖包 version 不动）；`tests/package-shape.test.mjs` 增 lock 同步守卫（旧 lock 上红、对齐后绿）；AGENTS 发版约定补 lock 同步条款；`npm ci --dry-run` exit 0。
+
+**未验证 / 未做**：
+- 池刷新 fail-closed 跳过；深交所封锁解除或季度兜底条款触发时再刷。
+
+**指针**：`git log v0.3.16..v0.3.17 --oneline`；`scripts/ci-parity.sh`；`../01_docs/dsh-intall-know-how/tools/release-monitor.sh`；`npm view dsh-stock-kanban dist-tags`。
+
+> **归档线预告（2026-12-07 retro 预置）**：下一笔验证记录即 §12.80——写入前先按 AGENTS 归档线规则执行环移（已闭环条目移 `docs/verification-archive.md`，文件届时创建，本文件留索引行）。
+
+## 12.80 美股快照链首选提供方改为腾讯美股（2026-12-08，钢人裁决 + grill 两轮 → 热部署在役；发版待 0.3.18）
+
+**症状**：美股链退避窗口到期的每一拍，全链付约 2.1s + 12 次无效上游请求 + 约 280ms 宿主 CPU（m2 实测：冷拍 2148ms / 17 请求；腾讯美股在前的对照 106ms / 5 请求 / 14ms），且 `Promise.all` 等最慢市场——同拍其他市场一起晚到。近 7 天 diag 720 行 `provider.fail` 中 703 行为 eastmoney/us；退避被 EM 随机放行反复清零（14% 的失败 `failures==1`，盘中相邻失败 p25 = 120s），不是「每窗口一次」。
+
+**根因**：链首是部署机上已知被封的东方财富（`xueqiu.mjs` 头注 2026-11-16 即记封锁）；美股快照链 EM 在前是 2026-11-13 之前、腾讯美股腿尚不存在时的残留（`12d50c0` 以「备源」追加在后），「腾讯对美股不完整」的旧依据只对分时 / 无后缀 K 线成立，快照一次批量完整。决策正文：GLOSSARY「美股快照链」「部署地可达性」；研究底账在工作区私有仓 `01_docs/research/2026-12-08-stock-kanban-perf.md`。
+
+**修法**：`src/markets/chain.mjs` `CHAINS.us` 一行 → `["tencent-us", "eastmoney", "yahoo"]`。K 线链与分时链不动（腾讯美股 K 线不复权、跨拆股断点，EM 前复权在前是正确性要求——同次裁决中否决的回退，并以钉桩防后人以性能为由重序）。配套：`tests/chart-guards.test.mjs` 链序钉桩两条；四处夹具翻转为「腾讯美股失败 / 缺码 → 东方财富补位」保住降级首腿的覆盖（此前三例改序后仍绿但不再触达 EM）；头注、测试标题与 README 行情来源表美股行同步（README 分时格为 2026-11-17 定案的补同步）。
+
+**已验证（本地）**：
+- 全量 `npm test`：580 → 582（钉桩 +1、腾讯缺码补位 +1），0 失败；`scripts/ci-parity.sh` 于提交后 HEAD OK。
+- m2 同参复跑（三样本，log 落盘 `.dsh-research/plan-review-uschain-scratch/m2-post-change.log`）：**结构性判据全达标**——上游请求恒 5 次（qt.gtimg×3 + okx×2）、零 push2 / push2his、ok=20/20、供数源 tencent / tencent-us / okx。**墙钟与 CPU 线未按字面复得，语境已定位**：A1 冷拍墙钟 255 / 265 / 252ms、CPU 226–240ms（含 Node fetch/TLS 暖机一次性成本，任何链序首拍同付）；暖进程 A2 = 2ms / CPU 1.9–5ms、A3 = 181ms / CPU 37ms。当时 qt.gtimg.cn 处 RTT 慢窗（~190ms/请求；今晨 48ms 时同链实测 106ms）——≤150ms 墙钟线在该 RTT 窗对任何链序都不可达，≤30ms 冷拍 CPU 线在暖机语境下不可复得；对照同日评审实测**老链** A1 = 2572ms / 17 请求 / CPU 299ms：墙钟 ~10×、请求 17→5、暖 CPU（B1 16.5ms）与老链暖值同量级。判据语境（冷拍 vs 暖进程、RTT 窗）如实留主人评审裁定。（注：m2 脚本 A 段标题沿用改序前措辞「现状链序 us: eastmoney → …」，判据以输出字段与数值为准。）
+- 腾讯美股行 name 与存储名逐字一致（m11）、成交量与 EM 逐位一致（m12）为交叉证据；收盘值全字段对照（m13）当日未取得——EM 6 轮探测仅 2 轮放行。
+- 本文件首次归档环移 17 节至 `docs/verification-archive.md`（判据：全仓无 `§12.N` 引用且无未验证债标记），逐节正文完整性脚本断言。
+
+**残留 / 未验证**：
+- 美股 `amount` 量纲：腾讯美股 `f37×10⁴` 对美股比 EM 大 10³（同刻三只样本），字段只透传进 `/quotes` 负载、未被任何视图或逻辑读取。待美股盘中第二次探针一致后另起一笔修正；不一致则置 null（宁缺不造数）。
+- EM 放行时腾讯 vs EM 的 price / prevClose / high / low 对照未验证。
+- 链序为全插件单一权威、不按部署地分叉；出现相反证据的部署地时重开（GLOSSARY「部署地可达性」）。
+
+**评审留档的计划外建议（未实施；2026-12-08 计划评审 + 产出评审两轮产出，主人指令落盘）**：
+- `scripts/ci-parity.sh` 输出 `tee` 落盘——本轮证据链靠 ci-parity-clone 副作用闭合（可行但强度低于一份 log）；实施时折进脚本一行或 AGENTS 纪律行。
+- 派发/评审材料的复现命令先试跑再派发——本轮派发材料 locale 路径笔误实录（provider 词典实际在 `client/i18n.mjs`，zh :84–89 / en :283–286）；流程纪律，下次派发执行。
+- 未来 P2b 熔断加固若动美股分时链，给 `CHART_CHAINS.minute.us` 同步补一条链序钉桩（防「性能重序」同类漂移；本次只钉了快照链与 K 线链）。
+- m2 脚本 A 段标题措辞随发版窗口更新（上文 m2 条目已有口径注，此处留实施指针）。
+
+**回填**（随 0.3.18 发版 bookkeeping 合并一笔）：热部署退出码与备份目录、宿主重启时刻与复核、`/stock-kanban/health` 账本形态（`tencent-us.us` 出现、`eastmoney.us` 不因快照腿出现）、重启后 diag `provider.fail[eastmoney,us,snap]` 计数。
+
+**指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`；`scripts/ci-parity.sh`；`node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`（自仓库根）；实施计划 `docs/plans/2026-12-08-us-snapshot-chain-first-provider-implementation-plan.md`；`git log v0.3.17..HEAD --oneline`。

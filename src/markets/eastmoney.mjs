@@ -1,5 +1,5 @@
 /**
- * 东方财富适配器（美股主源；A 股/港股备源）—— 零依赖，Node fetch。
+ * 东方财富适配器（美股 K 线/分时首选、美股快照降级首腿；A 股/港股备源）—— 零依赖，Node fetch。
  *
  * 协议知识来源：dsh-stock-view (Justin-Mai, MIT)，2026-11-06 实测复核；
  * 2026-11-13 多源降级改造（P0-1/P0-3，链形态与字段口径参考 suifei/dsh-market-lens，MIT，见 NOTICE）：
@@ -11,7 +11,8 @@
  *     quoteTimeMs（美股新鲜度从此有行情时间口径，不再只按拉取时间判定）；
  *   - push2 在部分网络不可达（本机 2026-11-13 实测 https/http 均 502，push2his 正常）：
  *     GET 网络级失败/5xx 时 https→http 各重试一次（仅公开只读数据）。
- *   - 腾讯对美股不完整（分时 1 点 / 日K只有两根），EM 完整可用——故 us 主源仍是 EM。
+ *   - 腾讯对美股分时只有 1 点、K 线（无交易所后缀时）只有两根且不复权，EM 完整可用且前复权——故美股 K 线/分时链 EM 仍在前；
+ *     美股快照链自 2026-12-08 起腾讯美股在前（GLOSSARY「美股快照链」「部署地可达性」）。
  */
 
 const EM_PUSH = "https://push2.eastmoney.com";
@@ -218,7 +219,7 @@ export async function fetchBatchSnapshots(codes) {
 
 const SNAP_FIELDS = "f43,f44,f45,f46,f47,f48,f57,f58,f60,f124,f169,f170";
 
-/** 单标的完整快照（cn/hk 备源与 us 主源共用；详情页高低开收全字段 + f124 时间戳） */
+/** 单标的完整快照（cn/hk 备源与美股快照降级首腿同型；详情页高低开收全字段 + f124 时间戳） */
 export async function fetchQuote(code, opts = {}) {
   const direct = directSecid(code);
   let secid = typeof direct === "string" ? direct : null;

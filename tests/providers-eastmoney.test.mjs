@@ -46,7 +46,7 @@ test("fetchBatchSnapshots：多市场混合，按入参 code 回填键，f124 �
   }
 });
 
-test("fetchQuote：完整快照含 f124 时间戳（cn/hk 备源与 us 主源同型）", async () => {
+test("fetchQuote：完整快照含 f124 时间戳（cn/hk 备源与美股快照降级腿同型）", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ data: { f43: 1453, f44: 1457.72, f45: 1436, f46: 1450, f47: 42848, f48: 619953000, f57: "600519", f58: "贵州茅台", f60: 1452, f124: 1762416840, f169: 1, f170: 0.07 } }) });
   try {

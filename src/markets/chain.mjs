@@ -35,7 +35,7 @@ import { fetchMinuteDetail as xueqiuMinute } from "./xueqiu.mjs";
 const CHAINS = {
   cn: ["tencent", "eastmoney", "sina"],
   hk: ["tencent", "eastmoney"],
-  us: ["eastmoney", "tencent-us", "yahoo"],
+  us: ["tencent-us", "eastmoney", "yahoo"], // 2026-12-08：首选提供方改为腾讯美股（GLOSSARY「美股快照链」「部署地可达性」）——东方财富在部署机上可达性漂移且放行时单请求 ~1.1s，腾讯美股一次批量完整 ~48ms；EM 退为降级首腿。K 线/分时链不动（腾讯 K 线不复权）
   crypto: ["okx", "binance"], // 2026-11-17 ③：crypto 补 binance 备源，终结 OKX 单源（钢人评审）
 };
 
