@@ -1198,6 +1198,12 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - EM 放行时腾讯 vs EM 的 price / prevClose / high / low 对照未验证。
 - 链序为全插件单一权威、不按部署地分叉；出现相反证据的部署地时重开（GLOSSARY「部署地可达性」）。
 
+**评审留档的计划外建议（未实施；2026-12-08 计划评审 + 产出评审两轮产出，主人指令落盘）**：
+- `scripts/ci-parity.sh` 输出 `tee` 落盘——本轮证据链靠 ci-parity-clone 副作用闭合（可行但强度低于一份 log）；实施时折进脚本一行或 AGENTS 纪律行。
+- 派发/评审材料的复现命令先试跑再派发——本轮派发材料 locale 路径笔误实录（provider 词典实际在 `client/i18n.mjs`，zh :84–89 / en :283–286）；流程纪律，下次派发执行。
+- 未来 P2b 熔断加固若动美股分时链，给 `CHART_CHAINS.minute.us` 同步补一条链序钉桩（防「性能重序」同类漂移；本次只钉了快照链与 K 线链）。
+- m2 脚本 A 段标题措辞随发版窗口更新（上文 m2 条目已有口径注，此处留实施指针）。
+
 **回填**（随 0.3.18 发版 bookkeeping 合并一笔）：热部署退出码与备份目录、宿主重启时刻与复核、`/stock-kanban/health` 账本形态（`tencent-us.us` 出现、`eastmoney.us` 不因快照腿出现）、重启后 diag `provider.fail[eastmoney,us,snap]` 计数。
 
 **指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`；`scripts/ci-parity.sh`；`node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`（自仓库根）；实施计划 `docs/plans/2026-12-08-us-snapshot-chain-first-provider-implementation-plan.md`；`git log v0.3.17..HEAD --oneline`。
