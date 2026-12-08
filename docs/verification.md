@@ -673,7 +673,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - **第 9 项 探针**：AGENTS 增「探针必须 import 生产解析函数，不得复制正则」（2026-11-13 手写正则的反转义错误被误读为上游格式）。
 - **第 10 项 导航指针**：AGENTS 增发版约定（轻量 tag；fix 与 chore(release) 分提交；验证编号取末尾 §12.N+1）、搜索入口（`src/markets/search.mjs`、`client/add.mjs`、§12.39）与标的池约定（指向 `data/README.md`）。
 - **第 4 项 npm 缓存（仓库侧）**：AGENTS 增「联网 npm 命令前指 `npm_config_cache`」约定。DSH 侧的默认缓存路径未处理，需在 DSH 配置中完成。
-- **第 1 项 宿主重启规则：未完成**。`/home/ubuntu/.dsh/AGENTS.md` 的编辑被策略拒绝（workspace-write 不允许写 workspace 之外的路径；未重试、未绕过）。待主人将权限切换为 danger-full-access 后执行，或人工替换其中「禁在当轮直接 restart」一段：沙箱内 nohup+sudo 不可达（037 §8），重启走 `dshm_restart`，且必须是本轮最后一个动作。
+- **第 1 项 宿主重启规则：未完成**。`~/.dsh/AGENTS.md` 的编辑被策略拒绝（workspace-write 不允许写 workspace 之外的路径；未重试、未绕过）。待主人将权限切换为 danger-full-access 后执行，或人工替换其中「禁在当轮直接 restart」一段：沙箱内 nohup+sudo 不可达（037 §8），重启走 `dshm_restart`，且必须是本轮最后一个动作。
 - **测试**：`npm test` 379/379 通过（含 3 个新守卫）；`npm run build` 重建 `lib/client.js`。
 - **未验证（不冒充已验证）**：
   - 未在 GUI 中复验。i18n 文案需随下一版发布并升级后生效；届时在直连输入中填一个无效格式代码，应显示「代码格式无效」而非 `invalid-format`。

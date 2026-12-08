@@ -33,8 +33,8 @@
 
 ## 输入工件
 
-- 设计来源：本会话两轮 `/grill-with-docs`（Q1–Q15 全部按推荐确认）；研究底账 `/home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf.md`（工作区私有仓，非本仓）。
-- 测量脚本（已归档，绝对路径引用本仓 `src/`，任意 cwd 可跑）：`/home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`。
+- 设计来源：本会话两轮 `/grill-with-docs`（Q1–Q15 全部按推荐确认）；研究底账 `../01_docs/research/2026-12-08-stock-kanban-perf.md`（工作区私有仓，非本仓）。
+- 测量脚本（已归档，绝对路径引用本仓 `src/`，任意 cwd 可跑）：`../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`。
 - 基线（写计划时核实）：分支 `main`，HEAD `fc3e21e`，`git status --short` 仅 ` M GLOSSARY.md`（本会话 grill 内联写入的 3 处词条改动，未提交）。干净 HEAD 全套 **580/580**（隔离 worktree 实测；verification §12.79 所记 579 是上一提交时点的数字，勿沿用）。
 - 本计划已在隔离 worktree（`git worktree add` @ `fc3e21e` + 软链 `node_modules`）按任务顺序完整重放：Task 1–6 的红/绿形态、全套 582、归档 17 节均以实测输出校准过 Expected。
 
@@ -53,8 +53,8 @@
 - Create: `docs/verification-archive.md`（归档环移目标）。
 - Modify: `docs/verification.md`（17 节留指针、索引表标注、追加 §12.80 与索引行）。
 - Create: `docs/plans/2026-12-08-us-snapshot-chain-first-provider-implementation-plan.md`（本计划，随 docs 提交入库）。
-- Modify（工作区私有仓，非本仓）：`/home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf.md`（P2c 撤回）。
-- 一次性脚本（不入库）：`/home/ubuntu/tmp/kanban-perf/archive-verification.py`。
+- Modify（工作区私有仓，非本仓）：`../01_docs/research/2026-12-08-stock-kanban-perf.md`（P2c 撤回）。
+- 一次性脚本（不入库）：`~/tmp/kanban-perf/archive-verification.py`。
 
 一起变化的边界：`chain.mjs` 的数据行与四个测试文件的夹具必须在同一笔提交里保持全绿；GLOSSARY / verification / 归档 / 本计划同属 docs 提交。热部署只部署三个 `src/markets/*.mjs`。
 
@@ -546,7 +546,7 @@ test("fetchQuote：完整快照含 f124 时间戳（cn/hk 备源与美股快照�
 - Expected: `ℹ tests 582`、`ℹ pass 582`、`ℹ fail 0`（干净 HEAD 基线 580 + 钉桩 1 + 缺码补位 1；无 `✖` 行）。
 
 - [ ] Step 3: m2 同参复跑（改序后 A 段「冷」即原罚拍形态）
-- Run: `node /home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`
+- Run: `node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`
 - Expected: `[A1 全部 … · 冷（=每个退避窗口到期后的形态）]` 一节：`ok=N/N`（N = 当时自选数）、`整拍墙钟(I/O)` ≤ 150ms、`上游请求: 5 次`（qt.gtimg.cn×3 + www.okx.com×2，无 push2/push2his）、`CPU` ≤ 30ms。任一不达标 → 停下报告输出，不进 Task 8。
 
 ### Task 8: fix 提交与 ci-parity
@@ -579,7 +579,7 @@ test("fetchQuote：完整快照含 f124 时间戳（cn/hk 备源与美股快照�
 
 - [ ] Step 1: dry-run
 - Run: `node scripts/hot-deploy.mjs src/markets/chain.mjs src/markets/eastmoney.mjs src/markets/tencent-us.mjs --dry-run`
-- Expected: 打印三个文件的仓库路径 → 装机路径映射，解析到 `/home/ubuntu/.dsh/profiles/web/node_modules/dsh-stock-kanban/...`，不写任何文件。
+- Expected: 打印三个文件的仓库路径 → 装机路径映射，解析到 `~/.dsh/profiles/web/node_modules/dsh-stock-kanban/...`，不写任何文件。
 
 - [ ] Step 2: 正式热部署
 - Run: `node scripts/hot-deploy.mjs src/markets/chain.mjs src/markets/eastmoney.mjs src/markets/tencent-us.mjs`
@@ -617,13 +617,13 @@ test("fetchQuote：完整快照含 f124 时间戳（cn/hk 备源与美股快照�
 ### Task 11: verification.md 归档环移（§12.80 写入的前置）
 
 - 目标：按 AGENTS 归档线规则，把已闭环且无债、全仓无引用的节原文迁入 `docs/verification-archive.md`，主文件留标题与一行指针。
-- 涉及文件：Create `docs/verification-archive.md`；Modify `docs/verification.md`；一次性脚本 `/home/ubuntu/tmp/kanban-perf/archive-verification.py`（不入库）。
+- 涉及文件：Create `docs/verification-archive.md`；Modify `docs/verification.md`；一次性脚本 `~/tmp/kanban-perf/archive-verification.py`（不入库）。
 - 接口契约
   - Consumes: `docs/verification.md` 当前 78 节、索引表 78 行（写计划时核实）；引用扫描范围 = 全仓 `md/mjs/js/json/yml/sh`，排除 `docs/verification.md` 自身、`docs/plans/`、`lib/`、`node_modules/`、`.git/`。
   - Produces: 主文件每个被移走的 `## 12.N` 标题仍在（grep 可命中）+ 一行指针；归档文件含 17 节原文——Task 12 在瘦身后的主文件末尾追加 §12.80。
 - 口径说明：grill Q12 的「对应变更已随已发布版本发出」对 §12.1–§12.78 恒成立（均已随 ≤0.3.17 发出），§12.79 自身因带未验证项被债标记保留；故文件头规则（无引用 + 无未验证债）即充分判据。引用扫描取全仓而非仅 AGENTS/GLOSSARY/ADR，是更保守的超集（代码注释里的 `§12.46` 等同样算引用）。
 
-- [ ] Step 1: 写一次性脚本到 `/home/ubuntu/tmp/kanban-perf/archive-verification.py`
+- [ ] Step 1: 写一次性脚本到 `~/tmp/kanban-perf/archive-verification.py`
 
 ```python
 #!/usr/bin/env python3
@@ -712,11 +712,11 @@ print("applied: moved %d sections; bodies preserved; %s %d -> %d lines" % (
 ```
 
 - [ ] Step 2: dry-run
-- Run: `python3 /home/ubuntu/tmp/kanban-perf/archive-verification.py`
+- Run: `python3 ~/tmp/kanban-perf/archive-verification.py`
 - Expected: `archivable 17: 12.1 12.2 12.5 12.6 12.7 12.8 12.9 12.13 12.14 12.16 12.18 12.19 12.20 12.23 12.51 12.61 12.62`（写计划时同判据实算的结果）。名单不同 → 停下报告差异，不 `--apply`。
 
 - [ ] Step 3: 应用并核对形态
-- Run: `python3 /home/ubuntu/tmp/kanban-perf/archive-verification.py --apply`
+- Run: `python3 ~/tmp/kanban-perf/archive-verification.py --apply`
 - Expected: 末行 `applied: moved 17 sections; bodies preserved; docs/verification.md 1343 -> 1179 lines`（隔离 worktree 重放实测），无断言失败。
 - Run: `grep -c '^## 12\.' docs/verification.md`
 - Expected: `78`（标题全部保留）。
@@ -778,13 +778,13 @@ print("applied: moved %d sections; bodies preserved; %s %d -> %d lines" % (
 ### Task 13: 研究底账 P2c 撤回（工作区私有仓）
 
 - 目标：工作区的研究报告不再推荐已否决的 K 线重序；只改文件，**不提交**（工作区仓库是否提交由主人另行决定）。
-- 涉及文件：`/home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf.md`。
+- 涉及文件：`../01_docs/research/2026-12-08-stock-kanban-perf.md`。
 - 接口契约
   - Consumes: 无。
   - Produces: 无（叶子）。
 
 - [ ] Step 1: 当前状态检查
-- Run: `grep -n 'P2c（可选）美股 K 线链\|^## 0\. 结论先行' /home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf.md`
+- Run: `grep -n 'P2c（可选）美股 K 线链\|^## 0\. 结论先行' ../01_docs/research/2026-12-08-stock-kanban-perf.md`
 - Expected: 两处命中（§4 阶段 2 的 P2c 段、§0 标题）。
 
 - [ ] Step 2: 两处修改
@@ -809,7 +809,7 @@ print("applied: moved %d sections; bodies preserved; %s %d -> %d lines" % (
 ```
 
 - [ ] Step 3: 确认
-- Run: `grep -n '已撤回（2026-12-08 grill 轮）\|^> \*\*勘误 2026-12-08' /home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf.md`
+- Run: `grep -n '已撤回（2026-12-08 grill 轮）\|^> \*\*勘误 2026-12-08' ../01_docs/research/2026-12-08-stock-kanban-perf.md`
 - Expected: 两处命中；`grep -c 'P2c（可选）'` 同文件为 `0`。
 
 ### Task 14: docs 提交
@@ -862,7 +862,7 @@ print("applied: moved %d sections; bodies preserved; %s %d -> %d lines" % (
 
 - `set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖' | head -20` → `tests 582 / pass 582 / fail 0`
 - `bash scripts/ci-parity.sh` → `ci-parity: OK @ $(git rev-parse HEAD)` 的 docs 提交（Task 8 跑的是 fix 提交；两者代码零差异，可任选其一的输出为证）
-- `node /home/ubuntu/workspace/01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs` → A1 冷拍墙钟 ≤150ms、上游请求 5 次、CPU ≤30ms
+- `node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs` → A1 冷拍墙钟 ≤150ms、上游请求 5 次、CPU ≤30ms
 - `diff -rq src ~/.dsh/profiles/web/node_modules/dsh-stock-kanban/src` → 无输出
 - 重启后（下一轮）：`curl -s http://127.0.0.1:3080/stock-kanban/health` 含 `tencent-us` 与 `eastmoney` 顶层键；当日 diag 无 `"provider":"eastmoney","market":"us","ns":"snap"` 的新失败行
 - `git log origin/main --oneline -3` → docs、fix 两笔在 `fc3e21e` 之上
