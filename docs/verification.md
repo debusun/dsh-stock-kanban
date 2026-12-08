@@ -91,7 +91,7 @@
 | 12.77 | 美股 23/5 隔夜时段语义追记（2026-12-07，未发版：代码零改动，显示/轮询维持 §12.36 口径；隔夜供数探针底账 + 上游供数后重开扩窗的触发器） |
 | 12.78 | 变更切片跨缝核对 + breadth 每拍重建 chrome 修复（ADR-0004 追记，2026-12-07，当日热部署在役、随 v0.3.17 发出见 §12.79；探针红转绿、双态检出；11 键 × 视图反应矩阵 + 登记守卫；热部署 + 活体现场红→绿 15→0 + 实拍 + ci-parity 闭环；探针转正 scripts/cdp-poll-probe.mjs 并活体冒烟 STABLE，全量 561→579；移动端视口未做同款探针） |
 | 12.79 | v0.3.17 发版（2026-12-07：§12.78 修复出补丁版——敏感信息终审干净 / 池刷新 dry-run fail-closed 跳过 / ci-parity / release-monitor 两阶段上架 / tarball 逐字节核证 / 本机 dshm_upgrade 并在不重启宿主下指纹生效；随后主人指令重启，复核全绿：认证基线六项 + 探针 STABLE；登记 lock 根版本欠账） |
-| 12.80 | 美股快照链首选提供方改为腾讯美股（2026-12-08，钢人裁决 + grill 两轮：一行链序 + 钉桩 + 夹具翻转保 EM 降级腿；K 线/分时链不动；热部署在役、发版待 0.3.18；verification 首次归档环移 17 节） |
+| 12.80 | 美股快照链首选提供方改为腾讯美股 + 美股 amount 量纲修复（2026-12-08：一行链序 + 钉桩 + 夹具翻转保 EM 降级腿，K 线/分时链不动；amount 去掉照搬 A 股的 ×10⁴；热部署在役、美股盘中活体验证、v0.3.18 发出；verification 首次归档环移 17 节） |
 
 ## 12.1 核心逻辑（自动化，全部通过）
 
@@ -1179,7 +1179,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 
 > **归档线预告（2026-12-07 retro 预置）**：下一笔验证记录即 §12.80——写入前先按 AGENTS 归档线规则执行环移（已闭环条目移 `docs/verification-archive.md`，文件届时创建，本文件留索引行）。
 
-## 12.80 美股快照链首选提供方改为腾讯美股（2026-12-08，钢人裁决 + grill 两轮 → 热部署在役；发版待 0.3.18）
+## 12.80 美股快照链首选提供方改为腾讯美股 + 美股 amount 量纲修复（2026-12-08，钢人裁决 + grill 两轮 → 热部署在役 → v0.3.18 发出）
 
 **症状**：美股链退避窗口到期的每一拍，全链付约 2.1s + 12 次无效上游请求 + 约 280ms 宿主 CPU（m2 实测：冷拍 2148ms / 17 请求；腾讯美股在前的对照 106ms / 5 请求 / 14ms），且 `Promise.all` 等最慢市场——同拍其他市场一起晚到。近 7 天 diag 720 行 `provider.fail` 中 703 行为 eastmoney/us；退避被 EM 随机放行反复清零（14% 的失败 `failures==1`，盘中相邻失败 p25 = 120s），不是「每窗口一次」。
 
@@ -1194,8 +1194,7 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - 本文件首次归档环移 17 节至 `docs/verification-archive.md`（判据：全仓无 `§12.N` 引用且无未验证债标记），逐节正文完整性脚本断言。
 
 **残留 / 未验证**：
-- 美股 `amount` 量纲：腾讯美股 `f37×10⁴` 对美股比 EM 大 10³（同刻三只样本），字段只透传进 `/quotes` 负载、未被任何视图或逻辑读取。待美股盘中第二次探针一致后另起一笔修正；不一致则置 null（宁缺不造数）。
-- EM 放行时腾讯 vs EM 的 price / prevClose / high / low 对照未验证。
+- EM 放行时腾讯 vs EM 的 price / prevClose / high / low 对照未验证（2026-12-08 盘中探针两轮 EM 均 `secid-transport`，未重跑死磕）。
 - 链序为全插件单一权威、不按部署地分叉；出现相反证据的部署地时重开（GLOSSARY「部署地可达性」）。
 
 **评审留档的计划外建议（未实施；2026-12-08 计划评审 + 产出评审两轮产出，主人指令落盘）**：
@@ -1204,6 +1203,15 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - 未来 P2b 熔断加固若动美股分时链，给 `CHART_CHAINS.minute.us` 同步补一条链序钉桩（防「性能重序」同类漂移；本次只钉了快照链与 K 线链）。
 - m2 脚本 A 段标题措辞随发版窗口更新（上文 m2 条目已有口径注，此处留实施指针）。
 
-**回填**（随 0.3.18 发版 bookkeeping 合并一笔）：热部署退出码与备份目录、宿主重启时刻与复核、`/stock-kanban/health` 账本形态（`tencent-us.us` 出现、`eastmoney.us` 不因快照腿出现）、重启后 diag `provider.fail[eastmoney,us,snap]` 计数。
+**美股 `amount` 量纲（随版修复，`c8ee02e`）**：原记「比 EM 大 10³、待盘中二次探针」。2026-12-08 23:05 盘中探针以 price×volume 为真值口径定谳为**大 10⁴**（5 标的比值 10,040–10,160×；IXIC 恰 10,000×）——EM 自身读数有偏，此前的 10³ 是叠加后的假象。机理：腾讯 A 股 f36 以手计、f37 以万元计，两个 100 抵消出 10⁴ 故 A 股 `×10⁴` 正确不动；美股 f36/f37 均原生单位（股 / 美元），f37 直接即成交额。修法 `tencent-us.mjs` 一行 + 量纲自洽测试（此前该字段零断言；断言 `amount === f37 原值` 且 `amount/(price×volume)` ∈ 0.5–2）。TDD 红（actual = expected×10⁴）→ 绿；全量 582 → 583；ci-parity OK @ 提交。
+
+**热部署与生效（实录）**：
+- 链改序：`scripts/hot-deploy.mjs` 三文件 cmp IDENTICAL / nlink=1（备份 `.dsh-research/stock-kanban-hotdeploy/2026-12-08T05-37-49/`，内为旧链序——替换真实发生的生效探针）；`dshm_restart`（主人指令，14:01 CST）→ 3080 200、`/health` 账本 `tencent-us.us` 出现且 failures=0、美股快照 `source=tencent-us` / `fallbackFrom=null`；diag 分界（重启前基线 N=38）后 `eastmoney/us/snap` 新失败 **0**。
+- `amount`：热部署单文件（备份 `…/2026-12-08T16-05-20/`）；**未重启即已生效**——00:10 真实 GET 3080 的 `amount/(price×volume)` = 1.0×（ESM 缓存未阻挡，机理未追；同时以装机目录直 import + 真实上游双证）。
+- **美股盘中活体验证（2026-12-08 23:05–23:07 CST，定时投递，全程只读）**：5/5 标的 `status=ok` / `source=tencent-us` / `fallbackFrom=null`，`quoteTime` 盘中实时；快照腿 EM 与腾讯美股失败均 0；eastmoney 账本的 us 失败全部来自图表腿（`ns=minute×3 + kline:day×1`，未改动的 K 线/分时链，非回归）。原始 log：`.dsh-research/exec-review-uschain-scratch/us-live-probe-20261208.log`。
+
+**v0.3.18 发版（2026-12-09 00:24–00:47 CST）**：池刷新 dry-run fail-closed（深交所封锁，与 0.3.17 同形态）跳过；bump 三处 + 重建产物（字面量命中 1、旧版残留 0）；**敏感终审抓到 15 处本机绝对路径**（全在本次新增文档）→ 按收窄口径脱敏为与历史节一致的相对形式（`c5b74ee`，历史节既有写法不动）→ 复扫零命中 → 重打 tag；ci-parity OK @ `c5b74ee`；push main + tag（pre-push 583/583）；release-monitor 两阶段——workflow success（同 tag 1 run）、per-version 200、`latest=0.3.18`，`RELEASE_LIVE=yes`；tarball 核证：包内 0.3.18、`lib/client.js` 与 HEAD 逐字节一致、两处修复在包内、37 文件白名单。机读事实（run id / 时间戳）不手抄：`/tmp/rel-0-3-18.log`。
+
+**未做 / 待主人同意**：`dshm_upgrade` 0.3.17 → 0.3.18（收口热部署断链件）与其后的宿主重启——服务端代码已热部署在役，不重启不影响功能。
 
 **指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`；`scripts/ci-parity.sh`；`node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`（自仓库根）；实施计划 `docs/plans/2026-12-08-us-snapshot-chain-first-provider-implementation-plan.md`；`git log v0.3.17..HEAD --oneline`。
