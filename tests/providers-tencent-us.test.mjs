@@ -24,6 +24,17 @@ test("parseUsSnapshot：字段映射（价/昨收/开/高/低/涨跌/量/额/名
   assert.equal(q.name, "苹果");
 });
 
+/* 美股 amount 量纲（2026-12-08 盘中两次探针 + A 股对照定谳）：腾讯美股 f36（量）与 f37（额）均为原生单位（股 / 美元），
+   f37 直接即成交额——不得套用 A 股的「万元 → 元」×10⁴（A 股 f36 以手计、f37 以万元计，两个 100 抵消出 10⁴；
+   美股照搬即偏大 10⁴ 倍：盘中实测 amount/(price×volume) = 10,040–10,160×，修复前 ≈1.01×）。
+   样本自洽：SAMPLE 的 f37 = 11361383723（美元），price×volume ≈ 1.129e10 同量级。 */
+test("parseUsSnapshot：amount 量纲 = 腾讯 f37 原值（美元），不乘 10⁴", () => {
+  const q = parseUsSnapshot(SAMPLE).get("AAPL");
+  assert.equal(q.amount, 11361383723);
+  const ratio = q.amount / (q.price * q.volume);
+  assert.ok(ratio > 0.5 && ratio < 2, `amount 应与 price×volume 同量级（VWAP/末价之比），实测比值 ${ratio.toFixed(3)}`);
+});
+
 test("usQuoteTimeOf：美东本地时间 16:00:01（EST, UTC-5）→ UTC 21:00:01Z", () => {
   const ms = usQuoteTimeOf("2026-11-12 16:00:01");
   assert.equal(new Date(ms).toISOString(), "2026-11-12T21:00:01.000Z");
