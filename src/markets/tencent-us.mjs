@@ -70,7 +70,7 @@ export function parseUsSnapshot(text) {
       changeAmount: num(f[31]),
       changePercent: num(f[32]),
       volume: num(f[36]),
-      amount: num(f[37]) != null ? num(f[37]) * 10000 : null,
+      amount: num(f[37]), // 美股 f36/f37 均为原生单位（股 / 美元），不套 A 股的万元 ×10⁴（2026-12-08 盘中探针定谳，偏大 10⁴）
       quoteTimeText: typeof f[30] === "string" && f[30] !== "" ? f[30] : null,
     });
   }

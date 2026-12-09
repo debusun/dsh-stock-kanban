@@ -7,6 +7,13 @@ set -eu
 BASE="${1:-HEAD}"
 SCRATCH="${CI_PARITY_DIR:-$HOME/workspace/.dsh-research/ci-parity-clone}"
 REPO="$(git rev-parse --show-toplevel)"
+LOG_DIR="${CI_PARITY_LOG_DIR:-$HOME/workspace/.dsh-research/ci-parity-logs}"
+mkdir -p "$LOG_DIR"
+LOG="$LOG_DIR/$(date +%Y%m%dT%H%M%S)-$(git -C "$REPO" rev-parse --short HEAD).log"
+exec > >(tee "$LOG") 2>&1
+echo "ci-parity log: $LOG"
+# 敏感面扫描（2026-12-09 retro 脚本化）：上个 tag..HEAD 新增行零命中才继续（v0.3.18 实录：临场正则过窄漏 15 处本机路径）
+"$REPO/scripts/sensitive-scan.sh"
 rm -rf "$SCRATCH"
 git clone -q "$REPO" "$SCRATCH"
 git -C "$SCRATCH" checkout -q "$BASE"
