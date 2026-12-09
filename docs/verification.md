@@ -1212,6 +1212,6 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 
 **v0.3.18 发版（2026-12-09 00:24–00:47 CST）**：池刷新 dry-run fail-closed（深交所封锁，与 0.3.17 同形态）跳过；bump 三处 + 重建产物（字面量命中 1、旧版残留 0）；**敏感终审抓到 15 处本机绝对路径**（全在本次新增文档）→ 按收窄口径脱敏为与历史节一致的相对形式（`c5b74ee`，历史节既有写法不动）→ 复扫零命中 → 重打 tag；ci-parity OK @ `c5b74ee`；push main + tag（pre-push 583/583）；release-monitor 两阶段——workflow success（同 tag 1 run）、per-version 200、`latest=0.3.18`，`RELEASE_LIVE=yes`；tarball 核证：包内 0.3.18、`lib/client.js` 与 HEAD 逐字节一致、两处修复在包内、37 文件白名单。机读事实（run id / 时间戳）不手抄：`/tmp/rel-0-3-18.log`。
 
-**未做 / 待主人同意**：`dshm_upgrade` 0.3.17 → 0.3.18（收口热部署断链件）与其后的宿主重启——服务端代码已热部署在役，不重启不影响功能。
+**升级收口与重启复核（2026-12-09 早晨，主人指令）**：`dshm_upgrade` 0.3.17 → 0.3.18——断链件三文件全部收回 nlink=2、临时件清零、装机 `src/` 与 `lib/client.js` 与仓库 HEAD 逐字节一致、repo `node_modules` 幸存；09:22 CST `dshm_restart`（A 股开盘前空窗）→ 3080 200、重启后新账本 `tencent-us.us` / `okx.crypto` 已触达且 failures=0；功能烟测 crypto `amount/(price×vol)=0.997×`、美股 NVDA `source=tencent-us` / `1.005×`——两处修复在生产进程在役；当日 diag 2 行（push2 breadth 502 与 EM minute 图表腿，均为重启前旧进程所记、既有封锁行为），重启后零新失败。
 
 **指针**：`set -o pipefail; npm test 2>&1 | grep -E '^ℹ|^✖'`；`scripts/ci-parity.sh`；`node ../01_docs/research/2026-12-08-stock-kanban-perf/m2-server-hotpath.mjs`（自仓库根）；实施计划 `docs/plans/2026-12-08-us-snapshot-chain-first-provider-implementation-plan.md`；`git log v0.3.17..HEAD --oneline`。
