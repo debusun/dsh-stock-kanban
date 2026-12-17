@@ -1221,3 +1221,5 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 **ADR-0011 实测抽验（2026-12-17 19:35 CST，真实上游、生产解析函数）**：`resolveDirect` 直调——sh000905（中证500 静态目录）ok kind=index；sh000819（目录外，kind=index 声明）ok 且 `registerIndexCode` 注册成功；sh932000（中证2000）quote-unavailable（腾讯/新浪批量行情无此码、EM 本机 502——如实不可用，不冒充）。全量 589/589（583→589，+6）；`npm run build` 产物重建；`hot-deploy` 六文件 cmp IDENTICAL 在役（宿主重启前不生效）。
 
 | 12.82 | ADR-0011 评审修复（2026-12-17 同日，双模型评审 🔴×2 + 🟡×1 采纳）：①号段门禁收敛 cn-only isDynamicIndexShape 三处共用 + 路由注册以 resolved.kind 为准（hk 借声明强改正股→重载剥持仓的实测向量封死）；②备份迁移闭环——payload 附加 knownIndexCodes（向后兼容）+ parseImportPayload 注册先于归一化 + importAll 第三参并入持久化（跨机 imported=0 整条丢弃实录修复）；③注册表污染自愈。评审复现三脚本复验转绿（hk 正股保持 stock/持仓 100+300 完好/新机 index 存活且注册表落盘）；全量 589→591 |
+
+| 12.83 | v0.3.19 发版（2026-12-17 22:04–22:07 CST）：池刷新 dry-run fail-closed（深交所封锁，与 0.3.17/18 同形态）跳过；bump 三处 + 重建产物；敏感面零命中（base=v0.3.19）；ci-parity OK @ 2351e6d（克隆环境 591/591 + 产物新鲜度；首两跑夭折为操作失误——node 误跑 shell 脚本 / head SIGPIPE 杀管线留孤儿测试进程占锁，候锁后重跑通过，非代码问题）；push main + tag（pre-push 全量在链通过）；release-monitor 两阶段全绿，RELEASE_LIVE=yes / RELEASE_INSTALLABLE=yes；tarball 核证：包内 0.3.19、lib/client.js 与 HEAD 逐字节一致。机读事实不手抄：/tmp/rel-0-3-19.log 与 gh run list / npm view dsh-stock-kanban 可查 |
