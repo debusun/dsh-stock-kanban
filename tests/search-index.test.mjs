@@ -22,6 +22,19 @@ test("搜索：指数目录本地匹配（名称/别名/小写代码），上游
   }
 });
 
+test("搜索：扩充后的 A 股指数目录本地匹配（中证500/中证1000/上证50 等，2026-12-17 实测码）", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("down"); };
+  try {
+    for (const [q, id] of [["中证500", "cn:sh000905"], ["zz1000", "cn:sh000852"], ["上证50", "cn:sh000016"], ["中证800", "cn:sh000906"], ["创业板50", "cn:sz399673"], ["红利", "cn:sh000015"]]) {
+      const r = await search("cn", q);
+      assert.ok(r.rows.some((x) => x.id === id && x.kind === "index"), `${q} → ${id} 缺失：${JSON.stringify(r.rows.map((x) => x.id))}`);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("搜索只返回本市场：smartbox 全市场混排不得串进当前 Tab（2026-11-13 实录：美股 Tab 搜「1」出现港股「长和 00001」）", async () => {
   const originalFetch = globalThis.fetch;
   // smartbox 对任意关键字返回港股/美股/ETF 混排（t=all），形态对照 parseSmartbox 的 v_hint 解析
@@ -254,13 +267,15 @@ test("直连：美股全链传输失败报 quote-unavailable，不误报 symbol-
   }
 });
 
-test("parseSmartbox：A股正股 GP/GP-A 收录为 cn stock（sh/sz/bj），指数与基金仍过滤（ADR-0006）", () => {
-  const body = 'v_hint="sh~600000~浦发银行~pfyh~GP-A^sz~300750~宁德时代~ndsd~GP^bj~920000~安徽凤凰~ahfh~GP-A^sh~000001~上证指数~szzs~ZS^jj~000001~华夏成长~hxczhh~KJ"';
+test("parseSmartbox：A股正股 GP/GP-A 收录为 cn stock（sh/sz/bj），sh/sz 指数 ZS 收录为 cn index（ADR-0011），基金仍过滤", () => {
+  // sh000819（有色金属）目录外动态指数码：ZS 行收录，行情校验后注册白名单
+  const body = 'v_hint="sh~600000~浦发银行~pfyh~GP-A^sz~300750~宁德时代~ndsd~GP^bj~920000~安徽凤凰~ahfh~GP-A^sh~000819~有色金属~ysjs~ZS^jj~000001~华夏成长~hxczhh~KJ"';
   const rows = parseSmartbox(body);
   assert.deepEqual(rows.map((r) => [r.market, r.kind, r.code]), [
     ["cn", "stock", "sh600000"],
     ["cn", "stock", "sz300750"],
     ["cn", "stock", "bj920000"],
+    ["cn", "index", "sh000819"],
   ]);
 });
 

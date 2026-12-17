@@ -2,7 +2,8 @@
  * 业务数据模型与备份校验 —— 纯函数，无 IO。
  *
  * 存储形状（DSH storage KV 单元 stock_kanban v1，layout single）：
- *   global:  { rev: number, settings: { privacyMode: boolean, trendColorMode: string }, updatedAt: ISO }
+ *   global:  { rev: number, settings: { privacyMode: boolean, trendColorMode: string },
+ *              knownIndexCodes: string[]（动态指数注册表 "market:code"，ADR-0011）, updatedAt: ISO }
  *   symbols: { [id]: SymbolRecord }
  *
  * SymbolRecord：
@@ -89,9 +90,27 @@ export function normalizeTrendColorMode(v) {
   return TREND_COLOR_MODES.includes(v) ? v : "red-up";
 }
 
+/** 动态指数注册表条目规范化（ADR-0011）："market:code" 字符串数组，格式不合/重复剔除，上限 1000 */
+function normalizeKnownIndexCodes(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = new Set();
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const [m, ...rest] = item.split(":");
+    const code = rest.join(":");
+    // ADR-0011：动态注册仅 cn/hk（us 指数走静态目录；hk 数字码非股票号段，语义安全）
+    if (m !== "cn" && m !== "hk") continue;
+    if (m === "cn" && !/^(sh|sz|bj)\d{4,6}$/.test(code)) continue;
+    if (m === "hk" && !/^hk\d{4,5}$/.test(code)) continue;
+    out.add(item.toLowerCase());
+    if (out.size >= 1000) break;
+  }
+  return [...out];
+}
+
 /** 默认全局 */
 export function defaultGlobal() {
-  return { rev: 0, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, updatedAt: new Date(0).toISOString() };
+  return { rev: 0, settings: { privacyMode: false, trendColorMode: "red-up", breadthEnabled: true }, knownIndexCodes: [], updatedAt: new Date(0).toISOString() };
 }
 
 /** 规范化 global（读取/导入边界）。非法回退默认；rev 必须非负整数 */
@@ -102,7 +121,7 @@ export function normalizeGlobal(raw) {
   const privacyMode = raw.settings?.privacyMode === true;
   const trendColorMode = normalizeTrendColorMode(raw.settings?.trendColorMode);
   const breadthEnabled = raw.settings?.breadthEnabled !== false;   // 缺省即开，仅显式 false 关（ADR-0010）
-  return { rev, settings: { privacyMode, trendColorMode, breadthEnabled }, updatedAt: isoOrNull(raw.updatedAt) ?? base.updatedAt };
+  return { rev, settings: { privacyMode, trendColorMode, breadthEnabled }, knownIndexCodes: normalizeKnownIndexCodes(raw.knownIndexCodes), updatedAt: isoOrNull(raw.updatedAt) ?? base.updatedAt };
 }
 
 /**

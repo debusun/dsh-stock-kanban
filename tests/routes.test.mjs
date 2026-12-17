@@ -685,3 +685,37 @@ test("crypto 图表零变化判据：K 线与分时只问 OKX（腾讯 / EM host
     assert.ok(dead.body.errorDetail, "errorDetail 非空（末腿传输错误）");
   } finally { t.close(); globalThis.fetch = originalFetch; }
 });
+
+test("路由：动态指数添加（kind=index 目录外码）→ 行情校验后注册白名单（ADR-0011）", async () => {
+  const t = await startServer();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes("127.0.0.1")) return originalFetch(url, init);
+    if (u.includes("qt.gtimg.cn")) {
+      const cell = (code, name) => `v_${code}="1~${name}~${code.slice(2)}~6703.98~6655.19~6675.13~15882512~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~20261217161421~48.79~0.73~x"`;
+      const text = u.includes("sh000819") ? cell("sh000819", "有色金属") : u.includes("sh000905") ? cell("sh000905", "中证500") : "";
+      return { ok: true, arrayBuffer: async () => Buffer.from(text, "utf8") };
+    }
+    return { ok: false, status: 404 };
+  };
+  try {
+    // 目录外动态指数码：客户端带 kind=index → 校验通过 → 注册 + 记录 index
+    const dyn = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh000819", kind: "index" }) });
+    assert.equal(dyn.status, 200);
+    assert.equal(dyn.body.symbol.kind, "index");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+    // 静态目录指数（sh000905 中证500）：不注册也归一为 index
+    const cat = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh000905" }) });
+    assert.equal(cat.status, 200);
+    assert.equal(cat.body.symbol.kind, "index");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]); // 静态码不落注册表
+    // 安全边界：股票号段码声明 kind=index 拒收（正股不可被强改成指数）
+    const evil = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh600519", kind: "index" }) });
+    assert.equal(evil.status, 422);
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    t.close();
+  }
+});

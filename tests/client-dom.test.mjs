@@ -781,8 +781,8 @@ test("add · 输入 + Enter 触发搜索（fetch 桩）→ 结果行 → 点击�
     const addCalls = [];
     const toasts = [];
     const store = {
-      addSymbol: async (market, code, patch) => {
-        addCalls.push([market, code, patch]);
+      addSymbol: async (...args) => {
+        addCalls.push(args);
         return { ok: true };
       },
       setToast: (text) => toasts.push(text),
@@ -801,7 +801,7 @@ test("add · 输入 + Enter 触发搜索（fetch 桩）→ 结果行 → 点击�
     assert.ok(fetchCalls.some((u) => u.includes("/stock-kanban/search")), "走搜索 API");
     row.dispatchEvent(new h.window.MouseEvent("click", { bubbles: true }));
     await sleep(10);
-    assert.deepEqual(addCalls, [["cn", "sh600519", null]], "点击行 → store.addSymbol 提交");
+    assert.deepEqual(addCalls, [["cn", "sh600519", null, undefined]], "点击行 → store.addSymbol 提交（ADR-0011 kind 透传缺省 undefined）");
     add.dispose();
   } finally {
     globalThis.document = prevGlobals.document;

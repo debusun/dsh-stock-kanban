@@ -164,3 +164,16 @@ test("breadthEnabled：默认 true、normalizeGlobal 归一、导出导入往返
   const parsed = parseImportPayload(payload);
   assert.equal(parsed.settings.breadthEnabled, false);
 });
+
+/* ---------------- 动态指数注册表（ADR-0011） ---------------- */
+
+test("knownIndexCodes：默认空、normalizeGlobal 清洗非法/重复/超限、导出导入不丢注册语义", () => {
+  assert.deepEqual(normalizeGlobal(null).knownIndexCodes, []);
+  const g = normalizeGlobal({ rev: 1, knownIndexCodes: ["cn:sh000819", "cn:sh000819", "cn:bad", "us:AAPL", "hk:hk00700", 5, null] });
+  assert.deepEqual(g.knownIndexCodes, ["cn:sh000819", "hk:hk00700"]); // 重复/格式不合/非字符串剔除
+  const capped = normalizeGlobal({ knownIndexCodes: Array.from({ length: 1200 }, (_, i) => `cn:sh${String(100000 + i)}`) });
+  assert.equal(capped.knownIndexCodes.length, 1000); // 上限防膨胀
+  // 备份导出只带 settings+symbols：导入路径由 store.addSymbol 按记录 kind=index 补注册（见 store 测试）
+  const payload = buildExportPayload(g, {});
+  assert.equal("knownIndexCodes" in payload, false);
+});

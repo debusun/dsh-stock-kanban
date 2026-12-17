@@ -187,3 +187,35 @@ test("存储：历史「指数码当股票」记录升级翻 index 时告警剥�
   assert.equal(store.rev, 5);
   assert.ok(warns.some((w) => w.includes("1 条历史记录")));
 });
+
+test("存储：动态指数注册持久化 + 重载重注册 + 导入兜底补注册（ADR-0011）", async () => {
+  const { store, dir } = tempStore();
+  await store.init();
+  assert.deepEqual(store.global.knownIndexCodes, []);
+  assert.equal(await store.registerIndexCode("cn", "sh000819"), true);
+  assert.deepEqual(store.global.knownIndexCodes, ["cn:sh000819"]);
+  assert.equal(await store.registerIndexCode("cn", "sh000819"), false); // 幂等不推进 rev
+  assert.equal(store.rev, 1);
+
+  // 重载：global 恢复 → identity 白名单重注册 → 指数记录保持 index
+  const again = new Store({}, { info() {}, warn() {} });
+  await again.init();
+  assert.deepEqual(again.global.knownIndexCodes, ["cn:sh000819"]);
+  const idxRec = {
+    id: "cn:sh000819", market: "cn", code: "sh000819", quoteCurrency: "CNY", kind: "index",
+    name: "有色金属", addedAt: "2026-12-17T00:00:00.000Z", sort: 1,
+  };
+  await again.addSymbol(idxRec);
+  assert.equal(again.getSymbol("cn:sh000819").kind, "index");
+  assert.equal(again.getSymbol("cn:sh000819").quantity, null); // 指数无持仓语义
+
+  // 导入兜底：全新 store（独立数据文件、白名单空——注意 identity 注册表为进程级状态，
+  // 用另一目录外码 sh000928 避免被本测试前半段注册污染）添加 kind=index 记录 → addSymbol 内补注册
+  process.env.DSH_STOCK_KANBAN_FILE = join(dir, "fresh.json");
+  const fresh = new Store({}, { info() {}, warn() {} });
+  await fresh.init();
+  const idxRec2 = { ...idxRec, id: "cn:sh000928", code: "sh000928", name: "中证能源" };
+  await fresh.addSymbol(idxRec2);
+  assert.equal(fresh.getSymbol("cn:sh000928").kind, "index");
+  assert.deepEqual(fresh.global.knownIndexCodes, ["cn:sh000928"]);
+});

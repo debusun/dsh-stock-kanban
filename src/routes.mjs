@@ -5,7 +5,7 @@
  */
 
 import { isSameOriginRequest } from "./access.mjs";
-import { identityConsistent, MARKETS } from "./identity.mjs";
+import { identityConsistent, indexOfCode, MARKETS } from "./identity.mjs";
 import { buildExportPayload, parseImportPayload, normalizeTrendColorMode } from "./model.mjs";
 import { targetState, validateTargets } from "./targets.mjs";
 import { positionMetrics } from "./portfolio.mjs";
@@ -178,10 +178,20 @@ async function addSymbolRoute(body, res) {
   const market = String(body.market ?? "");
   const code = String(body.code ?? "");
   const { resolveDirect } = await import("./markets/search.mjs");
-  const resolved = await resolveDirect(market, code, { chain: deps.chain });
+  const resolved = await resolveDirect(market, code, { chain: deps.chain, kind: body.kind === "index" ? "index" : undefined });
   if (!resolved.ok) {
     sendJson(res, 422, { error: resolved.error === "invalid-format" ? "invalid-identity" : resolved.error });
     return;
+  }
+  // ADR-0011 动态指数：客户端带搜索行 kind=index（smartbox ZS 行）且目录外 → 行情已校验通过，
+  // 登记进持久白名单后 newSymbolRecord 的 normalizeKind 归一化为 index
+  if (body.kind === "index" && !indexOfCode(market, resolved.identity.code)) {
+    try {
+      await deps.store.registerIndexCode(market, resolved.identity.code);
+    } catch {
+      sendJson(res, 422, { error: "invalid-identity" });
+      return;
+    }
   }
   const { newSymbolRecord, patchSymbolRecord } = await import("./model.mjs");
   const built = newSymbolRecord(market, code, resolved.name, { kind: resolved.kind });

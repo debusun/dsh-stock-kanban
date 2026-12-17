@@ -95,7 +95,7 @@ async function loadPool(file) {
 
 /* ------------------------------------------------ 腾讯 smartbox（港股/美股/ETF） */
 
-/** 解析 smartbox 文本 → [{code, name, market, kind}]：保留 GP 正股与 ETF，过滤 KJ/ZS/QZ 等；人民币柜台与点号美股暂不展示 */
+/** 解析 smartbox 文本 → [{code, name, market, kind}]：保留 GP 正股、ETF 与 sh/sz 指数（ZS，ADR-0011），过滤 KJ/QZ 等；人民币柜台与点号美股暂不展示 */
 export function parseSmartbox(text) {
   const rows = [];
   if (typeof text !== "string") return rows;
@@ -124,6 +124,9 @@ export function parseSmartbox(text) {
       rows.push({ code: marketTag + code, name, market: "cn", kind: "stock", source: "smartbox" });
     } else if ((marketTag === "sh" || marketTag === "sz") && type === "ETF") {
       rows.push({ code: marketTag + code, name, market: "cn", kind: "etf", source: "smartbox" });
+    } else if ((marketTag === "sh" || marketTag === "sz") && type === "ZS") {
+      // ADR-0011：指数行收录为 cn index——目录外码经 resolveDirect 行情校验后动态注册白名单
+      rows.push({ code: marketTag + code, name, market: "cn", kind: "index", source: "smartbox" });
     }
   }
   return rows;
@@ -358,15 +361,22 @@ export async function search(market, query, { chain } = {}) {
   return { rows: await overlayPoolNames(market, rows.slice(0, MAX_ROWS), chain), error };
 }
 
+/** 指数形码（ADR-0011 动态注册候选）：sh/sz 六位数字码且非股票/ETF 号段——目录外动态指数的唯一入口形 */
+function isIndexShapedCode(market, code) {
+  return market === "cn" && /^(sh|sz)\d{6}$/.test(code) && !/^(sh(60|68|50|51|52|53|55|56|58)|sz(00|30|12|15|16|18))/.test(code);
+}
+
 /**
  * 直连代码有效性校验：格式 → 行情实测（取到有效价格才通过）。
  * ADR-0007：校验链 = 行情链——单码形态过 chain.runChain，与批量快照/详情单码共用同一 gate（缓存/退避/记账）；
  * 任何一条腿成功即清零提供方 failures（一次成功校验 = 上游存活证据）。
+ * ADR-0011：kind="index" 声明的指数形码（目录外 sh/sz 六位非股票号段）放行格式层、走到行情实测——
+ * 注册在行情校验通过后由路由完成；股票号段码声明 index 仍拒（正股不可被强改成指数）。
  * errorKind 映射：全链传输失败 → quote-unavailable（「行情暂不可用，稍后再试」）；链耗尽无数据 → symbol-not-found。
- * @param {{chain: import("./chain.mjs").ReturnType<typeof createChain>}} deps
+ * @param {{chain: import("./chain.mjs").ReturnType<typeof createChain>, kind?: string}} deps
  * @returns Promise<{ok: true, identity, name, kind} | {ok: false, error}>
  */
-export async function resolveDirect(market, code, { chain } = {}) {
+export async function resolveDirect(market, code, { chain, kind } = {}) {
   if (!chain) throw new Error("chain-required: resolveDirect(market, code, { chain })——校验链已收拢 chain.mjs（ADR-0007）");
   const normalized = normalizeInputCode(market, code);
   if (!normalized) return { ok: false, error: "invalid-format" };
@@ -374,12 +384,15 @@ export async function resolveDirect(market, code, { chain } = {}) {
   // 港股人民币柜台（8xxxx）报价 CNY 与身份模型 HKD 不符；美股点号类别股（BRK.B）报价链按点号切分会取错标的。
   if (market === "hk" && isHkRmbCounter(normalized)) return { ok: false, error: "invalid-format" };
   if (market === "us" && normalized.includes(".")) return { ok: false, error: "invalid-format" };
-  const identity = makeIdentity(market, normalized);
+  const indexShaped = kind === "index" && !indexOfCode(market, normalized) && isIndexShapedCode(market, normalized);
+  const identity = indexShaped
+    ? { id: market + ":" + normalized, market, code: normalized, quoteCurrency: "CNY" }
+    : makeIdentity(market, normalized);
   if (!identity) return { ok: false, error: "invalid-format" };
   const indexEntry = indexOfCode(market, normalized);
-  let kind = indexEntry ? "index" : market === "crypto" ? "coin" : "stock";
+  let resolvedKind = indexEntry || indexShaped ? "index" : market === "crypto" ? "coin" : "stock";
   // cn ETF 代码段（50/51/52/53/55/56/58/15/16/18）标记 kind，仅用于展示；指数代码不落 ETF 段
-  if (market === "cn" && !indexEntry && /^(sh(50|51|52|53|55|56|58)|sz(15|16|18))/.test(identity.code)) kind = "etf";
+  if (market === "cn" && !indexEntry && /^(sh(50|51|52|53|55|56|58)|sz(15|16|18))/.test(identity.code)) resolvedKind = "etf";
   const cells = await chain.runChain(market, "snap", [identity.code], (p, codes) => p.fetch(codes), { validate: (v) => v && v.price > 0 });
   const cell = cells.get(identity.code);
   if (!cell?.ok) {
@@ -387,5 +400,5 @@ export async function resolveDirect(market, code, { chain } = {}) {
     // （客户端映射「行情暂不可用，稍后再试」），不得落进 symbol-not-found（「未找到该标的」误导排查）
     return { ok: false, error: cell?.errorKind === "transport" ? "quote-unavailable" : "symbol-not-found" };
   }
-  return { ok: true, identity, name: cell.value.name || identity.code, kind };
+  return { ok: true, identity, name: cell.value.name || identity.code, kind: resolvedKind };
 }
