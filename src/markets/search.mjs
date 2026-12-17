@@ -27,7 +27,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { INDEX_CATALOG, indexOfCode, isValidCode, makeIdentity, normalizeCode, normalizeInputCode } from "../identity.mjs";
+import { INDEX_CATALOG, indexOfCode, isDynamicIndexShape, isValidCode, makeIdentity, normalizeCode, normalizeInputCode } from "../identity.mjs";
 import * as eastmoney from "./eastmoney.mjs"; // 仅 seedUSSecid（搜索结果预置 secid）；校验链已收拢 chain.mjs（ADR-0007）
 
 const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -361,11 +361,6 @@ export async function search(market, query, { chain } = {}) {
   return { rows: await overlayPoolNames(market, rows.slice(0, MAX_ROWS), chain), error };
 }
 
-/** 指数形码（ADR-0011 动态注册候选）：sh/sz 六位数字码且非股票/ETF 号段——目录外动态指数的唯一入口形 */
-function isIndexShapedCode(market, code) {
-  return market === "cn" && /^(sh|sz)\d{6}$/.test(code) && !/^(sh(60|68|50|51|52|53|55|56|58)|sz(00|30|12|15|16|18))/.test(code);
-}
-
 /**
  * 直连代码有效性校验：格式 → 行情实测（取到有效价格才通过）。
  * ADR-0007：校验链 = 行情链——单码形态过 chain.runChain，与批量快照/详情单码共用同一 gate（缓存/退避/记账）；
@@ -384,7 +379,7 @@ export async function resolveDirect(market, code, { chain, kind } = {}) {
   // 港股人民币柜台（8xxxx）报价 CNY 与身份模型 HKD 不符；美股点号类别股（BRK.B）报价链按点号切分会取错标的。
   if (market === "hk" && isHkRmbCounter(normalized)) return { ok: false, error: "invalid-format" };
   if (market === "us" && normalized.includes(".")) return { ok: false, error: "invalid-format" };
-  const indexShaped = kind === "index" && !indexOfCode(market, normalized) && isIndexShapedCode(market, normalized);
+  const indexShaped = kind === "index" && !indexOfCode(market, normalized) && isDynamicIndexShape(market, normalized);
   const identity = indexShaped
     ? { id: market + ":" + normalized, market, code: normalized, quoteCurrency: "CNY" }
     : makeIdentity(market, normalized);

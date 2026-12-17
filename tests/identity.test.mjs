@@ -104,6 +104,9 @@ test("动态指数注册（ADR-0011）：registerIndexCode 后 indexOfCode/norma
   assert.equal(registerIndexCode("cn", "SH000819"), true); // 幂等（键小写归一，重复注册无害）
   assert.equal(registerIndexCode("cn", "bad"), false); // 格式不合
   assert.equal(registerIndexCode("cn", "sh600519"), false); // 股票号段拒注册（防伪造 kind=index 强改正股）
-  assert.equal(registerIndexCode("us", "AAPL"), false); // 动态注册仅 cn/hk（us 指数走静态目录）
+  assert.equal(registerIndexCode("cn", "sh1234"), false); // 四位码过不了六位形门（评审修复：口径收敛）
+  assert.equal(registerIndexCode("cn", "bj830799"), false); // bj 无 smartbox ZS 行，不收（评审修复）
+  assert.equal(registerIndexCode("hk", "hk00700"), false); // hk 数字码与正股同形，一律不收（评审修复 🔴1）
+  assert.equal(registerIndexCode("us", "AAPL"), false); // 动态注册仅 cn（us 指数走静态目录）
   assert.equal(isValidCode("cn", "sh000819"), true); // sh/sz 数字码过格式白名单，双保险
 });

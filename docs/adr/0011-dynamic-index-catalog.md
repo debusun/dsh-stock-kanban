@@ -27,3 +27,13 @@
 
 - 中证2000 指数（sh932000）：腾讯/新浪批量行情无返回（实测），EM 备源本机 502 未验证——当前不可添加；中证2000 ETF（563300/159531 等）照常可按 ETF 添加。
 - 动态注册表随 global 持久化，与 settings 同文件；上限 1000 条防膨胀。
+
+## 评审修复（2026-12-17 同日，双模型独立评审 🔴×2 + 🟡×1 全部采纳）
+
+1. **号段门禁收敛为 cn-only 形码唯一判定 `isDynamicIndexShape`（🔴1 + 🟡3）**：仅 cn、sh/sz 六位非股票/ETF 段，三处共用（resolveDirect 放行 / registerIndexCode 门禁 / normalizeKnownIndexCodes 清洗）。此前 `registerIndexCode` 的 hk 分支 + 路由只看 `body.kind`，构成「同源 POST {hk, hk00700, kind:index} 把正股强改为指数、重载剥持仓」的实测向量（评审复现 S1a/S1b）；修复后注册以解析器裁决（`resolved.kind === "index"`）为准，body.kind 降级为建议——声明不改变分类、伪造声明零污染。hk 数字码与正股同形无法段级区分，hk/bj/四位码分支全部退役（hk 指数全在静态目录；bj 无 smartbox ZS 行）。
+
+2. **备份迁移闭环（🔴2）**：原决策 3 声称的「导入由 store.addSymbol 兜底补注册」在真实导入路径（importRoute → **importAll**）上不存在，且空注册表机器上 parseImportPayload 的身份校验先拒记录——跨机迁移整条丢弃（评审复现 S2 imported=0 实录）。修复：备份 payload 附加可选 `knownIndexCodes`（缺省 [] 向后兼容，schemaVersion 不动，旧版导入方忽略）；parseImportPayload 在逐条归一化**之前**并入注册表，旧版备份按记录 kind=index 反推兜底注册（「注册表可从记录反推」由此为真）；importAll 增第三参 `knownIndexCodes` 并入并持久化（routes 已接线，并集只增不减）。
+
+3. **污染自愈**：normalizeKnownIndexCodes 以唯一形码判定清洗，历史 hk/四位/bj 污染键随 global 载入自动剔除；store.init 剥持仓仅内存不回写原始 JSON，被翻记录的持仓可随本修复恢复（仅污染后被单独 patch 过的记录除外）。
+
+回归测试：identity（hk/四位/bj 拒收断言）、model（备份往返 + 旧版反推双场景，`_resetDynamicIndexRegistry` 测试缝模拟新机）、store（导出→新机导入→重启复验全链）、routes（sz300750/hk00700 伪造声明归一 stock、注册表零污染）。全量 591/591。

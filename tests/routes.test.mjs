@@ -686,7 +686,7 @@ test("crypto 图表零变化判据：K 线与分时只问 OKX（腾讯 / EM host
   } finally { t.close(); globalThis.fetch = originalFetch; }
 });
 
-test("路由：动态指数添加（kind=index 目录外码）→ 行情校验后注册白名单（ADR-0011）", async () => {
+test("路由：动态指数添加与伪造声明边界（ADR-0011 + 评审修复）", async () => {
   const t = await startServer();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
@@ -694,7 +694,11 @@ test("路由：动态指数添加（kind=index 目录外码）→ 行情校验�
     if (u.includes("127.0.0.1")) return originalFetch(url, init);
     if (u.includes("qt.gtimg.cn")) {
       const cell = (code, name) => `v_${code}="1~${name}~${code.slice(2)}~6703.98~6655.19~6675.13~15882512~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~20261217161421~48.79~0.73~x"`;
-      const text = u.includes("sh000819") ? cell("sh000819", "有色金属") : u.includes("sh000905") ? cell("sh000905", "中证500") : "";
+      const text = u.includes("sh000819") ? cell("sh000819", "有色金属")
+        : u.includes("sh000905") ? cell("sh000905", "中证500")
+        : u.includes("sz300750") ? cell("sz300750", "宁德时代")
+        : u.includes("hk00700") ? 'v_hk00700="100~腾讯控股~00700~300.000~295.000~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~20261217161421~-5.00~-0.16~x"'
+        : "";
       return { ok: true, arrayBuffer: async () => Buffer.from(text, "utf8") };
     }
     return { ok: false, status: 404 };
@@ -710,9 +714,15 @@ test("路由：动态指数添加（kind=index 目录外码）→ 行情校验�
     assert.equal(cat.status, 200);
     assert.equal(cat.body.symbol.kind, "index");
     assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]); // 静态码不落注册表
-    // 安全边界：股票号段码声明 kind=index 拒收（正股不可被强改成指数）
-    const evil = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh600519", kind: "index" }) });
-    assert.equal(evil.status, 422);
+    // 安全边界（评审修复 🔴1）：声明只是建议——正股码（sz30 股票段）声明 index 按解析器裁决归一为 stock，注册表零污染
+    const evil = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sz300750", kind: "index" }) });
+    assert.equal(evil.status, 200);
+    assert.equal(evil.body.symbol.kind, "stock");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+    // hk 数字码与正股同形：此前可借声明把正股强改为指数（持仓剥除向量），现在注册分支不可达
+    const hk = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "hk", code: "hk00700", kind: "index" }) });
+    assert.equal(hk.status, 200);
+    assert.equal(hk.body.symbol.kind, "stock");
     assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
   } finally {
     globalThis.fetch = originalFetch;

@@ -12,7 +12,7 @@
 import { mkdir, readFile, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
-import { defaultGlobal, normalizeGlobal, normalizeSymbolRecord, normalizeTrendColorMode } from "./model.mjs";
+import { defaultGlobal, normalizeGlobal, normalizeKnownIndexCodes, normalizeSymbolRecord, normalizeTrendColorMode } from "./model.mjs";
 import { registerIndexCode, indexOfCode } from "./identity.mjs";
 
 const UNIT_NAME = "stock_kanban";
@@ -370,12 +370,21 @@ export class Store {
   }
 
   /** 备份导入（覆盖语义）。返回统计。 */
-  importAll(symbols, settings) {
+  importAll(symbols, settings, knownIndexCodes = []) {
     return this.#enqueue(async () => {
       const prevTable = new Map(this.#symbols);
       const prevGlobal = this.#global;
+      // ADR-0011 评审修复：备份携带的动态指数注册表在逐条归一化**之前**并入 identity 白名单
+      // （parseImportPayload 侧已注册一次，此处为直调 importAll 的调用方兜底），并把并集持久化进
+      // global——并集只增不减，hk 等历史污染键由 normalizeKnownIndexCodes 清洗
+      const mergedCodes = normalizeKnownIndexCodes([...(prevGlobal.knownIndexCodes ?? []), ...(Array.isArray(knownIndexCodes) ? knownIndexCodes : [])]);
+      for (const key of mergedCodes) {
+        const sep = key.indexOf(":");
+        registerIndexCode(key.slice(0, sep), key.slice(sep + 1));
+      }
       const nextGlobal = normalizeGlobal({
         ...prevGlobal,
+        knownIndexCodes: mergedCodes,
         settings: { privacyMode: settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(settings?.trendColorMode), breadthEnabled: settings?.breadthEnabled !== false },
         updatedAt: new Date().toISOString(),
       });

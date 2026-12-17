@@ -183,9 +183,9 @@ async function addSymbolRoute(body, res) {
     sendJson(res, 422, { error: resolved.error === "invalid-format" ? "invalid-identity" : resolved.error });
     return;
   }
-  // ADR-0011 动态指数：客户端带搜索行 kind=index（smartbox ZS 行）且目录外 → 行情已校验通过，
-  // 登记进持久白名单后 newSymbolRecord 的 normalizeKind 归一化为 index
-  if (body.kind === "index" && !indexOfCode(market, resolved.identity.code)) {
+  // ADR-0011 动态指数（评审修复）：注册以**解析器裁决**为准（resolved.kind === "index"），
+  // body.kind 只是建议——声明不改变分类，伪造声明零污染（此前 hk 正股可借声明强改为指数）
+  if (body.kind === "index" && resolved.kind === "index" && !indexOfCode(market, resolved.identity.code)) {
     try {
       await deps.store.registerIndexCode(market, resolved.identity.code);
     } catch {
@@ -407,7 +407,7 @@ async function importRoute(body, res) {
     sendJson(res, 422, { error: parsed.error });
     return;
   }
-  const result = await deps.store.importAll(parsed.symbols, parsed.settings);
+  const result = await deps.store.importAll(parsed.symbols, parsed.settings, parsed.knownIndexCodes);
   deps.logger?.info?.(`stock-kanban: import applied imported=${result.imported} removed=${result.removed} rejected=${parsed.rejected}`);
   sendJson(res, 200, {
     rev: result.global.rev,

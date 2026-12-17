@@ -58,22 +58,34 @@ const INDEX_BY_KEY = new Map(INDEX_CATALOG.map((e) => [e.market + ":" + e.code.t
 const INDEX_MARKET_BY_CODE = new Map(INDEX_CATALOG.map((e) => [e.code.toLowerCase(), e.market]));
 
 /**
- * 动态指数注册表（ADR-0011）：smartbox ZS 行发现的目录外指数（sh/sz 数字码），
+ * 动态指数注册表（ADR-0011）：smartbox ZS 行发现的目录外 cn 指数形码，
  * 经行情校验后由 store 注册（registerIndexCode）、随 global.knownIndexCodes 持久化、重载重注册。
  * 与静态目录同归一档（normalizeKind 白名单裁决不变）；仅服务端填充，客户端 bundle 内为空表无害。
  */
 const EXTRA_INDEXES = new Set(); // "market:code"（小写码）
 
-/** 注册动态指数代码（幂等；格式不合即忽略）。仅服务端调用。
- *  号段门禁：仅收「不可能是股票/ETF」的码（sh000xxx/sz399xxx 指数形）——股票号段码拒注册，
- *  防止客户端伪造 kind=index 把正股记录强改成指数（绕过持仓语义的反向滥用，P0-2 不变量保持） */
-export function registerIndexCode(market, code) {
-  if (!MARKETS.includes(market) || typeof code !== "string") return false;
+/**
+ * 动态指数形码唯一判定（ADR-0011 评审收敛，三处共用：resolveDirect 放行 / registerIndexCode 门禁 /
+ * normalizeKnownIndexCodes 清洗）：仅 cn，sh/sz 六位数字且非股票/ETF 号段——「不可能是正股」的码。
+ * hk 数字码与正股同形无法做段级区分，一律不收（hk 指数全在静态目录；bj 无 smartbox ZS 行）；
+ * 伪造 kind=index 强改正股的反向滥用由此从根上封死，P0-2 不变量保持。
+ */
+export function isDynamicIndexShape(market, code) {
+  if (market !== "cn" || typeof code !== "string") return false;
   const value = code.trim().toLowerCase();
-  const ok = market === "cn" ? /^(sh|sz|bj)\d{4,6}$/.test(value) && !/^(sh(60|68|50|51|52|53|55|56|58)|sz(00|30|12|15|16|18)|bj(43|83|87|88|92))/.test(value) : market === "hk" ? /^hk\d{4,5}$/.test(value) : false;
-  if (!ok) return false;
-  EXTRA_INDEXES.add(market + ":" + value);
+  return /^(sh|sz)\d{6}$/.test(value) && !/^(sh(60|68|50|51|52|53|55|56|58)|sz(00|30|12|15|16|18))/.test(value);
+}
+
+/** 注册动态指数代码（幂等；形码不合即忽略）。仅服务端调用 */
+export function registerIndexCode(market, code) {
+  if (!isDynamicIndexShape(market, code)) return false;
+  EXTRA_INDEXES.add(market + ":" + code.trim().toLowerCase());
   return true;
+}
+
+/** 仅测试用：清空进程内注册表，模拟全新宿主（备份跨机导入往返测试的「新机」侧） */
+export function _resetDynamicIndexRegistry() {
+  EXTRA_INDEXES.clear();
 }
 
 function indexKey(market, code) {

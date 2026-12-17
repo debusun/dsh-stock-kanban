@@ -13,7 +13,7 @@
  *     addedAt: ISO, sort: number }
  */
 
-import { identityConsistent, makeIdentity, MARKETS, normalizeInputCode, normalizeKind } from "./identity.mjs";
+import { identityConsistent, isDynamicIndexShape, makeIdentity, MARKETS, normalizeInputCode, normalizeKind, registerIndexCode } from "./identity.mjs";
 
 const finiteOr = (v, { positive = false, allowInt = false } = {}) => {
   if (v === null || v === undefined || v === "") return null;
@@ -90,19 +90,19 @@ export function normalizeTrendColorMode(v) {
   return TREND_COLOR_MODES.includes(v) ? v : "red-up";
 }
 
-/** 动态指数注册表条目规范化（ADR-0011）："market:code" 字符串数组，格式不合/重复剔除，上限 1000 */
-function normalizeKnownIndexCodes(raw) {
+/** 动态指数注册表条目规范化（ADR-0011）："market:code" 字符串数组，形码不合/重复剔除，上限 1000。
+ *  唯一口径 = isDynamicIndexShape（cn sh/sz 六位非股票段）：hk 等历史污染键随载入自愈剔除。 */
+export function normalizeKnownIndexCodes(raw) {
   if (!Array.isArray(raw)) return [];
   const out = new Set();
   for (const item of raw) {
     if (typeof item !== "string") continue;
-    const [m, ...rest] = item.split(":");
-    const code = rest.join(":");
-    // ADR-0011：动态注册仅 cn/hk（us 指数走静态目录；hk 数字码非股票号段，语义安全）
-    if (m !== "cn" && m !== "hk") continue;
-    if (m === "cn" && !/^(sh|sz|bj)\d{4,6}$/.test(code)) continue;
-    if (m === "hk" && !/^hk\d{4,5}$/.test(code)) continue;
-    out.add(item.toLowerCase());
+    const sep = item.indexOf(":");
+    if (sep <= 0) continue;
+    const market = item.slice(0, sep);
+    const code = item.slice(sep + 1);
+    if (!isDynamicIndexShape(market, code)) continue;
+    out.add(market.toLowerCase() + ":" + code.toLowerCase());
     if (out.size >= 1000) break;
   }
   return [...out];
@@ -232,6 +232,7 @@ export function buildExportPayload(global, symbolsById) {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     settings: { privacyMode: global.settings.privacyMode === true, trendColorMode: normalizeTrendColorMode(global.settings.trendColorMode), breadthEnabled: global.settings.breadthEnabled === true },
+    knownIndexCodes: [...(global.knownIndexCodes ?? [])], // ADR-0011 评审修复：动态指数注册表随备份迁移（附加字段，旧版导入方忽略）
     symbols: Object.values(symbolsById).map((s) => ({ ...s })),
   };
 }
@@ -248,11 +249,25 @@ export function parseImportPayload(raw) {
   if (raw.schemaVersion !== BACKUP_SCHEMA_VERSION) return { ok: false, error: "unsupported-schema-version" };
   if (!Array.isArray(raw.symbols)) return { ok: false, error: "symbols-not-array" };
   const settings = { privacyMode: raw.settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(raw.settings?.trendColorMode), breadthEnabled: raw.settings?.breadthEnabled !== false };
+  // ADR-0011 评审修复：备份携带的动态指数注册表在逐条归一化**之前**并入 identity 白名单——
+  // 空注册表机器上目录外指数形码过不了身份校验，会在本函数被整条拒收（跨机迁移丢弃实录）。
+  // 旧版备份无此字段：记录自身 kind=index 的形码按「从记录反推」兜底注册（原 ADR 声称机制的真正落地）。
+  const incoming = normalizeKnownIndexCodes(raw.knownIndexCodes);
+  for (const key of incoming) {
+    const sep = key.indexOf(":");
+    registerIndexCode(key.slice(0, sep), key.slice(sep + 1));
+  }
   const symbols = [];
   let rejected = 0;
   const seen = new Set();
+  const derived = new Set(incoming);
   for (const item of raw.symbols) {
-    const record = normalizeSymbolRecord(item);
+    let record = normalizeSymbolRecord(item);
+    if (!record && item && typeof item === "object" && item.kind === "index" && isDynamicIndexShape(item.market, item.code)) {
+      registerIndexCode(item.market, item.code);
+      record = normalizeSymbolRecord(item);
+      derived.add(String(item.market).toLowerCase() + ":" + String(item.code).toLowerCase());
+    }
     if (!record || seen.has(record.id)) {
       rejected += 1;
       continue;
@@ -260,5 +275,5 @@ export function parseImportPayload(raw) {
     seen.add(record.id);
     symbols.push(record);
   }
-  return { ok: true, settings, symbols, rejected };
+  return { ok: true, settings, symbols, rejected, knownIndexCodes: [...derived] };
 }
