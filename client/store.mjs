@@ -173,7 +173,7 @@ export function createStore(storage = window.localStorage, { onEvent } = {}) {
   }
 
   // 添加失败由 add.mjs 呈现（重复/校验失败/通用错误各有内联或 toast 出口），此处静默
-  const addSymbol = (market, code, patch) => mutate((rev) => api.add(market, code, patch, rev), { quiet: true });
+  const addSymbol = (market, code, patch, kind) => mutate((rev) => api.add(market, code, patch, rev, kind), { quiet: true });
   const updateSymbol = (id, patch) => mutate((rev) => api.update(id, patch, rev));
   const reorderSymbols = (market, orderedIds) => mutate((rev) => api.reorder(market, orderedIds, rev));
   // §12.56（2026-11-15 主人拍板）：6s 撤销退役——确认条已是真防线，短窗口+有损复原无实际受益人；

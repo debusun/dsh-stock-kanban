@@ -12,7 +12,8 @@
 import { mkdir, readFile, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
-import { defaultGlobal, normalizeGlobal, normalizeSymbolRecord, normalizeTrendColorMode } from "./model.mjs";
+import { defaultGlobal, normalizeGlobal, normalizeKnownIndexCodes, normalizeSymbolRecord, normalizeTrendColorMode } from "./model.mjs";
+import { registerIndexCode, indexOfCode } from "./identity.mjs";
 
 const UNIT_NAME = "stock_kanban";
 const UNIT_VERSION = 1;
@@ -183,6 +184,11 @@ export class Store {
         this.#log?.warn?.("stock-kanban: " + indexStripped + " 条历史记录被判定为指数（P0-2 目录），持仓/目标价已按规格剥除；如需保留请用升级前备份回滚");
       }
       this.#global = normalizeGlobal(snapshot.global);
+      // ADR-0011：动态指数注册表随 global 持久化，重载后重注册（identity 白名单恢复）
+      for (const key of this.#global.knownIndexCodes) {
+        const sep = key.indexOf(":");
+        registerIndexCode(key.slice(0, sep), key.slice(sep + 1));
+      }
       return this;
     })();
     return this.#ready;
@@ -220,6 +226,14 @@ export class Store {
   /** 加入标的（已校验记录）。重复 id 报错。 */
   addSymbol(record) {
     return this.#enqueue(async () => {
+      // ADR-0011 导入路径兜底：备份导入的动态指数记录（kind=index、目录外码）先补注册白名单，
+      // 再归一化——normalizeKind 的裁决依赖注册表，顺序不可颠倒
+      if (record?.kind === "index" && record?.market && record?.code && !indexOfCode(record.market, record.code)) {
+        const key = String(record.market) + ":" + String(record.code).toLowerCase();
+        if (!this.#global.knownIndexCodes.includes(key) && registerIndexCode(record.market, record.code)) {
+          this.#global = { ...this.#global, knownIndexCodes: [...this.#global.knownIndexCodes, key] };
+        }
+      }
       const clean = normalizeSymbolRecord(record);
       if (!clean) throw new Error("invalid-record");
       if (this.#symbols.has(clean.id)) throw new Error("duplicate");
@@ -234,6 +248,22 @@ export class Store {
         throw e;
       }
       return { global: this.#global, symbol: clean };
+    });
+  }
+
+  /**
+   * 动态指数注册（ADR-0011）：行情校验通过后登记目录外指数代码，随 global 持久化、重载重注册。
+   * 幂等；格式不合抛错（调用方已行情校验，此为防御）。
+   */
+  registerIndexCode(market, code) {
+    return this.#enqueue(async () => {
+      const key = String(market ?? "") + ":" + String(code ?? "").toLowerCase();
+      if (this.#global.knownIndexCodes.includes(key)) return false;
+      if (!registerIndexCode(market, code)) throw new Error("invalid-index-code");
+      this.#global = { ...this.#global, knownIndexCodes: [...this.#global.knownIndexCodes, key] };
+      this.#bumpRev();
+      await this.#persistGlobalLocked();
+      return true;
     });
   }
 
@@ -340,12 +370,21 @@ export class Store {
   }
 
   /** 备份导入（覆盖语义）。返回统计。 */
-  importAll(symbols, settings) {
+  importAll(symbols, settings, knownIndexCodes = []) {
     return this.#enqueue(async () => {
       const prevTable = new Map(this.#symbols);
       const prevGlobal = this.#global;
+      // ADR-0011 评审修复：备份携带的动态指数注册表在逐条归一化**之前**并入 identity 白名单
+      // （parseImportPayload 侧已注册一次，此处为直调 importAll 的调用方兜底），并把并集持久化进
+      // global——并集只增不减，hk 等历史污染键由 normalizeKnownIndexCodes 清洗
+      const mergedCodes = normalizeKnownIndexCodes([...(prevGlobal.knownIndexCodes ?? []), ...(Array.isArray(knownIndexCodes) ? knownIndexCodes : [])]);
+      for (const key of mergedCodes) {
+        const sep = key.indexOf(":");
+        registerIndexCode(key.slice(0, sep), key.slice(sep + 1));
+      }
       const nextGlobal = normalizeGlobal({
         ...prevGlobal,
+        knownIndexCodes: mergedCodes,
         settings: { privacyMode: settings?.privacyMode === true, trendColorMode: normalizeTrendColorMode(settings?.trendColorMode), breadthEnabled: settings?.breadthEnabled !== false },
         updatedAt: new Date().toISOString(),
       });

@@ -23,7 +23,7 @@
 import { api } from "./api.mjs";
 import { t, tErr } from "./i18n.mjs";
 import { iconEl } from "./icons.mjs";
-import { MARKETS, normalizeInputCode } from "../src/identity.mjs";
+import { MARKETS, normalizeInputCode, indexOfCode } from "../src/identity.mjs";
 
 /** 代码展示与列表一致：去掉 sh/sz/bj/hk 交易所前缀（list.mjs 同口径） */
 const displayCode = (code) => String(code ?? "").replace(/^(sh|sz|bj|hk)/, "");
@@ -94,11 +94,11 @@ export function createAdd({ store }) {
 
   /** 添加唯一出口：搜索结果行与「按代码添加」动作行共用；失败反馈统一 toast
    *  （rev 冲突由 store.mjs mutate 自行刷新 + toast.conflict，此处不再重复提示）。 */
-  const addCode = async (code, knownName) => {
+  const addCode = async (code, knownName, kind) => {
     if (!code || busy) return;
     busy = true;
     render();
-    const result = await store.addSymbol(market, code, null);
+    const result = await store.addSymbol(market, code, null, kind);
     busy = false;
     if (disposed) return;
     if (result.ok) store.setToast(t("toast.added", { name: knownName ?? result.result?.symbol?.name ?? code }));
@@ -107,7 +107,7 @@ export function createAdd({ store }) {
     render();
   };
 
-  const addResult = (row) => addCode(row.code, row.name);
+  const addResult = (row) => addCode(row.code, row.name, row.kind);
 
   /* ---------------- 静态骨架（一次构建；软键盘/IME 保活的前提） ---------------- */
 
@@ -284,7 +284,7 @@ export function createAdd({ store }) {
       btn.dataset.id = "direct-add";
       btn.disabled = busy || isKnown;
       btn.setAttribute("aria-label", t("add.direct-add", { code: candidate }));
-      btn.addEventListener("click", () => addCode(candidate, null));
+      btn.addEventListener("click", () => addCode(candidate, null, indexOfCode(market, candidate) ? "index" : undefined));
       const main = document.createElement("span");
       main.className = "skc-add-main";
       const name = document.createElement("span");

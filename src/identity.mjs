@@ -23,13 +23,28 @@ export const MARKETS = ["cn", "hk", "us", "crypto"];
 /** 各市场默认报价币种（crypto 以交易对实际报价币为准，见 parseCryptoCode） */
 export const QUOTE_CURRENCY = { cn: "CNY", hk: "HKD", us: "USD" };
 
-/** 指数目录（固定身份；aliases 供本地搜索匹配，统一小写） */
+/** 指数目录（固定身份；aliases 供本地搜索匹配，统一小写）。
+ *  2026-12-17 扩充主流 A 股宽基/主题指数（腾讯行情批量实测 sh/sz 前缀全部有返回）：
+ *  上证50/180、中证500/800/1000/A100/A500/流通/全指/国企/民企、创业板50、红利指数。 */
 export const INDEX_CATALOG = [
   { market: "cn", code: "sh000001", name: "上证指数", aliases: ["szzs", "上证", "shangzheng"] },
   { market: "cn", code: "sz399001", name: "深证成指", aliases: ["szcz", "深成"] },
   { market: "cn", code: "sz399006", name: "创业板指", aliases: ["cybz", "创业板"] },
   { market: "cn", code: "sh000688", name: "科创50", aliases: ["kc50", "科创"] },
   { market: "cn", code: "sh000300", name: "沪深300", aliases: ["hs300", "沪深"] },
+  { market: "cn", code: "sh000016", name: "上证50", aliases: ["szzs50", "上证50", "sse50"] },
+  { market: "cn", code: "sh000010", name: "上证180", aliases: ["zs180", "上证180", "sse180"] },
+  { market: "cn", code: "sh000905", name: "中证500", aliases: ["zz500", "中证500", "csi500"] },
+  { market: "cn", code: "sh000906", name: "中证800", aliases: ["zz800", "中证800"] },
+  { market: "cn", code: "sh000852", name: "中证1000", aliases: ["zz1000", "中证1000", "csi1000"] },
+  { market: "cn", code: "sh000903", name: "中证A100", aliases: ["zza100", "中证a100"] },
+  { market: "cn", code: "sh000510", name: "中证A500", aliases: ["zza500", "中证a500"] },
+  { market: "cn", code: "sh000902", name: "中证流通", aliases: ["zzlt", "中证流通"] },
+  { market: "cn", code: "sh000985", name: "中证全指", aliases: ["zzqz", "中证全指"] },
+  { market: "cn", code: "sh000955", name: "中证国企", aliases: ["zzgq", "中证国企"] },
+  { market: "cn", code: "sh000938", name: "中证民企", aliases: ["zzmq", "中证民企"] },
+  { market: "cn", code: "sz399673", name: "创业板50", aliases: ["cyb50", "创业板50"] },
+  { market: "cn", code: "sh000015", name: "红利指数", aliases: ["hongli", "红利指数", "红利"] },
   { market: "hk", code: "hkHSI", name: "恒生指数", aliases: ["hsi", "恒指", "恒生"] },
   { market: "hk", code: "hkHSTECH", name: "恒生科技", aliases: ["hstech", "恒科"] },
   { market: "us", code: "DJI", name: "道琼斯", aliases: ["djia", "道指", "dow"] },
@@ -42,13 +57,45 @@ const INDEX_BY_KEY = new Map(INDEX_CATALOG.map((e) => [e.market + ":" + e.code.t
 /** code 小写 → market（guessMarket/搜索用；目录代码全局唯一） */
 const INDEX_MARKET_BY_CODE = new Map(INDEX_CATALOG.map((e) => [e.code.toLowerCase(), e.market]));
 
+/**
+ * 动态指数注册表（ADR-0011）：smartbox ZS 行发现的目录外 cn 指数形码，
+ * 经行情校验后由 store 注册（registerIndexCode）、随 global.knownIndexCodes 持久化、重载重注册。
+ * 与静态目录同归一档（normalizeKind 白名单裁决不变）；仅服务端填充，客户端 bundle 内为空表无害。
+ */
+const EXTRA_INDEXES = new Set(); // "market:code"（小写码）
+
+/**
+ * 动态指数形码唯一判定（ADR-0011 评审收敛，三处共用：resolveDirect 放行 / registerIndexCode 门禁 /
+ * normalizeKnownIndexCodes 清洗）：仅 cn，sh/sz 六位数字且非股票/ETF 号段——「不可能是正股」的码。
+ * hk 数字码与正股同形无法做段级区分，一律不收（hk 指数全在静态目录；bj 无 smartbox ZS 行）；
+ * 伪造 kind=index 强改正股的反向滥用由此从根上封死，P0-2 不变量保持。
+ */
+export function isDynamicIndexShape(market, code) {
+  if (market !== "cn" || typeof code !== "string") return false;
+  const value = code.trim().toLowerCase();
+  return /^(sh|sz)\d{6}$/.test(value) && !/^(sh(60|68|50|51|52|53|55|56|58)|sz(00|30|12|15|16|18))/.test(value);
+}
+
+/** 注册动态指数代码（幂等；形码不合即忽略）。仅服务端调用 */
+export function registerIndexCode(market, code) {
+  if (!isDynamicIndexShape(market, code)) return false;
+  EXTRA_INDEXES.add(market + ":" + code.trim().toLowerCase());
+  return true;
+}
+
+/** 仅测试用：清空进程内注册表，模拟全新宿主（备份跨机导入往返测试的「新机」侧） */
+export function _resetDynamicIndexRegistry() {
+  EXTRA_INDEXES.clear();
+}
+
 function indexKey(market, code) {
   return market + ":" + String(code ?? "").trim().toLowerCase();
 }
 
-/** 目录项查找：market + 任意大小写 code → 目录项（或 null） */
+/** 目录项查找：market + 任意大小写 code → 目录项（或 null）；动态注册表命中返回合成项（无名称/别名） */
 export function indexOfCode(market, code) {
-  return INDEX_BY_KEY.get(indexKey(market, code)) ?? null;
+  const key = indexKey(market, code);
+  return INDEX_BY_KEY.get(key) ?? (EXTRA_INDEXES.has(key) ? { market, code: key.slice(market.length + 1), name: null, aliases: [] } : null);
 }
 
 const CODE_RES = {

@@ -158,8 +158,35 @@ test("add · 按代码添加动作行：无匹配即出现（600519 → sh600519
     assert.ok(action.textContent.includes("sh600519"), "行内展示归一化代码");
     action.click();
     await sleep(10);
-    assert.deepEqual(calls[0], ["cn", "sh600519", null], "点击走 addSymbol(market, code, null)");
+    assert.deepEqual(calls[0], ["cn", "sh600519", null, undefined], "点击走 addSymbol(market, code, null, kind)——直连目录外码 kind=undefined（ADR-0011）");
     assert.ok(toasts.includes(t("toast.added", { name: "贵州茅台" })), "成功 toast 报行情名");
+  } finally {
+    add?.dispose();
+    g.restore();
+  }
+});
+
+test("add · 搜索行 kind=index 透传到 addSymbol（ADR-0011 动态指数添加链路）", async () => {
+  const g = withGlobals(async () => okJson({ rows: [{ id: "cn:sh000819", market: "cn", code: "sh000819", name: "有色金属", kind: "index" }], error: null }));
+  let add = null;
+  try {
+    const calls = [];
+    const store = {
+      addSymbol: async (...args) => { calls.push(args); return { ok: true, result: { symbol: { name: "有色金属" } } }; },
+      setToast() {}, setShowAdd() {},
+    };
+    add = createAdd({ store });
+    add.update(SNAP());
+    const input = add.el.querySelector('input[data-field="query"]');
+    fire(g.h, input, "有色金属");
+    input.dispatchEvent(new g.h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await sleep(20);
+    const row = add.el.querySelector(".skc-add-row");
+    assert.ok(row, "ZS 指数行渲染");
+    assert.ok(row.textContent.includes(t("kind.index")), "行内带指数徽章文案");
+    row.dispatchEvent(new g.h.window.MouseEvent("click", { bubbles: true }));
+    await sleep(10);
+    assert.deepEqual(calls[0], ["cn", "sh000819", null, "index"], "kind=index 随 addSymbol 透传（服务端行情校验后注册白名单）");
   } finally {
     add?.dispose();
     g.restore();

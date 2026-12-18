@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeSymbolRecord, patchSymbolRecord, newSymbolRecord, buildExportPayload, parseImportPayload, normalizeGlobal, sanitizeName, defaultGlobal, TREND_COLOR_MODES, normalizeTrendColorMode } from "../src/model.mjs";
+import { _resetDynamicIndexRegistry } from "../src/identity.mjs";
 
 const BASE = { id: "cn:sh600519", market: "cn", code: "sh600519", quoteCurrency: "CNY", kind: "stock", name: "贵州茅台" };
 
@@ -163,4 +164,39 @@ test("breadthEnabled：默认 true、normalizeGlobal 归一、导出导入往返
   assert.equal(payload.settings.breadthEnabled, false);
   const parsed = parseImportPayload(payload);
   assert.equal(parsed.settings.breadthEnabled, false);
+});
+
+/* ---------------- 动态指数注册表（ADR-0011） ---------------- */
+
+test("knownIndexCodes：默认空、normalizeGlobal 清洗非法/重复/超限、随备份迁移（评审修复）", () => {
+  assert.deepEqual(normalizeGlobal(null).knownIndexCodes, []);
+  const g = normalizeGlobal({ rev: 1, knownIndexCodes: ["cn:sh000819", "cn:sh000819", "cn:bad", "us:AAPL", "hk:hk00700", "cn:sh1234", "cn:bj830799", 5, null] });
+  assert.deepEqual(g.knownIndexCodes, ["cn:sh000819"]); // 重复/非 cn 形码（hk/us/四位/bj）/非字符串剔除——污染键自愈
+  const capped = normalizeGlobal({ knownIndexCodes: Array.from({ length: 1200 }, (_, i) => `cn:sh${String(100000 + i)}`) });
+  assert.equal(capped.knownIndexCodes.length, 1000); // 上限防膨胀
+  const payload = buildExportPayload(g, {});
+  assert.deepEqual(payload.knownIndexCodes, ["cn:sh000819"]); // 注册表随备份迁移（评审修复 🔴2）
+  const parsed = parseImportPayload(payload);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.knownIndexCodes, ["cn:sh000819"]); // 导入侧原样带回，交 importAll 并入
+});
+
+test("knownIndexCodes：备份跨机迁移闭环（评审修复 🔴2）——空注册表上注册先于逐条归一化", () => {
+  const idxRec = { id: "cn:sh930700", market: "cn", code: "sh930700", quoteCurrency: "CNY", kind: "index", name: "评测指数", addedAt: "2026-12-17T00:00:00.000Z", sort: 1 };
+  // 新式备份：注册表随备份走
+  _resetDynamicIndexRegistry(); // 模拟全新宿主（进程内注册表为空）
+  const fresh = parseImportPayload(buildExportPayload(normalizeGlobal({ rev: 1, knownIndexCodes: ["cn:sh930700"] }), { "cn:sh930700": idxRec }));
+  assert.equal(fresh.ok, true);
+  assert.equal(fresh.rejected, 0); // 修复前：身份校验失败整条 rejected（imported=0 实录）
+  assert.equal(fresh.symbols[0].kind, "index");
+  assert.deepEqual(fresh.knownIndexCodes, ["cn:sh930700"]);
+  // 旧式备份（无注册表字段）：从记录 kind=index 反推兜底注册（原 ADR 声称机制落地）
+  _resetDynamicIndexRegistry();
+  const legacyPayload = buildExportPayload(normalizeGlobal({ rev: 1 }), { "cn:sh930700": idxRec });
+  delete legacyPayload.knownIndexCodes;
+  const legacy = parseImportPayload(legacyPayload);
+  assert.equal(legacy.ok, true);
+  assert.equal(legacy.rejected, 0);
+  assert.equal(legacy.symbols[0].kind, "index");
+  assert.deepEqual(legacy.knownIndexCodes, ["cn:sh930700"]);
 });

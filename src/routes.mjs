@@ -5,7 +5,7 @@
  */
 
 import { isSameOriginRequest } from "./access.mjs";
-import { identityConsistent, MARKETS } from "./identity.mjs";
+import { identityConsistent, indexOfCode, MARKETS } from "./identity.mjs";
 import { buildExportPayload, parseImportPayload, normalizeTrendColorMode } from "./model.mjs";
 import { targetState, validateTargets } from "./targets.mjs";
 import { positionMetrics } from "./portfolio.mjs";
@@ -178,10 +178,20 @@ async function addSymbolRoute(body, res) {
   const market = String(body.market ?? "");
   const code = String(body.code ?? "");
   const { resolveDirect } = await import("./markets/search.mjs");
-  const resolved = await resolveDirect(market, code, { chain: deps.chain });
+  const resolved = await resolveDirect(market, code, { chain: deps.chain, kind: body.kind === "index" ? "index" : undefined });
   if (!resolved.ok) {
     sendJson(res, 422, { error: resolved.error === "invalid-format" ? "invalid-identity" : resolved.error });
     return;
+  }
+  // ADR-0011 动态指数（评审修复）：注册以**解析器裁决**为准（resolved.kind === "index"），
+  // body.kind 只是建议——声明不改变分类，伪造声明零污染（此前 hk 正股可借声明强改为指数）
+  if (body.kind === "index" && resolved.kind === "index" && !indexOfCode(market, resolved.identity.code)) {
+    try {
+      await deps.store.registerIndexCode(market, resolved.identity.code);
+    } catch {
+      sendJson(res, 422, { error: "invalid-identity" });
+      return;
+    }
   }
   const { newSymbolRecord, patchSymbolRecord } = await import("./model.mjs");
   const built = newSymbolRecord(market, code, resolved.name, { kind: resolved.kind });
@@ -397,7 +407,7 @@ async function importRoute(body, res) {
     sendJson(res, 422, { error: parsed.error });
     return;
   }
-  const result = await deps.store.importAll(parsed.symbols, parsed.settings);
+  const result = await deps.store.importAll(parsed.symbols, parsed.settings, parsed.knownIndexCodes);
   deps.logger?.info?.(`stock-kanban: import applied imported=${result.imported} removed=${result.removed} rejected=${parsed.rejected}`);
   sendJson(res, 200, {
     rev: result.global.rev,

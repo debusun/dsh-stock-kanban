@@ -4,6 +4,8 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store, createFileDriver } from "../src/store.mjs";
+import { buildExportPayload, parseImportPayload } from "../src/model.mjs";
+import { _resetDynamicIndexRegistry } from "../src/identity.mjs";
 
 function tempStore() {
   const dir = mkdtempSync(join(tmpdir(), "sk-store-"));
@@ -186,4 +188,59 @@ test("存储：历史「指数码当股票」记录升级翻 index 时告警剥�
   assert.equal(sym.buyTarget, null);
   assert.equal(store.rev, 5);
   assert.ok(warns.some((w) => w.includes("1 条历史记录")));
+});
+
+test("存储：动态指数注册持久化 + 重载重注册 + 导入兜底补注册（ADR-0011）", async () => {
+  const { store, dir } = tempStore();
+  await store.init();
+  assert.deepEqual(store.global.knownIndexCodes, []);
+  assert.equal(await store.registerIndexCode("cn", "sh000819"), true);
+  assert.deepEqual(store.global.knownIndexCodes, ["cn:sh000819"]);
+  assert.equal(await store.registerIndexCode("cn", "sh000819"), false); // 幂等不推进 rev
+  assert.equal(store.rev, 1);
+
+  // 重载：global 恢复 → identity 白名单重注册 → 指数记录保持 index
+  const again = new Store({}, { info() {}, warn() {} });
+  await again.init();
+  assert.deepEqual(again.global.knownIndexCodes, ["cn:sh000819"]);
+  const idxRec = {
+    id: "cn:sh000819", market: "cn", code: "sh000819", quoteCurrency: "CNY", kind: "index",
+    name: "有色金属", addedAt: "2026-12-17T00:00:00.000Z", sort: 1,
+  };
+  await again.addSymbol(idxRec);
+  assert.equal(again.getSymbol("cn:sh000819").kind, "index");
+  assert.equal(again.getSymbol("cn:sh000819").quantity, null); // 指数无持仓语义
+
+  // 导入兜底：全新 store（独立数据文件、白名单空——注意 identity 注册表为进程级状态，
+  // 用另一目录外码 sh000928 避免被本测试前半段注册污染）添加 kind=index 记录 → addSymbol 内补注册
+  process.env.DSH_STOCK_KANBAN_FILE = join(dir, "fresh.json");
+  const fresh = new Store({}, { info() {}, warn() {} });
+  await fresh.init();
+  const idxRec2 = { ...idxRec, id: "cn:sh000928", code: "sh000928", name: "中证能源" };
+  await fresh.addSymbol(idxRec2);
+  assert.equal(fresh.getSymbol("cn:sh000928").kind, "index");
+  assert.deepEqual(fresh.global.knownIndexCodes, ["cn:sh000928"]);
+});
+
+test("存储：备份跨机迁移闭环（评审修复 🔴2）——importAll 并入备份注册表并持久化，新机保持 index", async () => {
+  const { store: a, dir } = tempStore();
+  await a.init();
+  await a.registerIndexCode("cn", "sh930700");
+  await a.addSymbol({ id: "cn:sh930700", market: "cn", code: "sh930700", quoteCurrency: "CNY", kind: "index", name: "评测指数", addedAt: "2026-12-17T00:00:00.000Z", sort: 1 });
+  const payload = buildExportPayload(a.global, Object.fromEntries(a.symbols.map((s) => [s.id, s])));
+  // 「新机」：进程内注册表清空 + 独立数据文件（_reset 模拟跨进程）
+  _resetDynamicIndexRegistry();
+  process.env.DSH_STOCK_KANBAN_FILE = join(dir, "fresh.json");
+  const b = new Store({}, { info() {}, warn() {} });
+  await b.init();
+  const parsed = parseImportPayload(payload);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.rejected, 0); // 修复前：空注册表上整条 rejected（imported=0 实录）
+  const result = await b.importAll(parsed.symbols, parsed.settings, parsed.knownIndexCodes);
+  assert.equal(result.imported, 1);
+  assert.equal(b.getSymbol("cn:sh930700").kind, "index");
+  assert.deepEqual(b.global.knownIndexCodes, ["cn:sh930700"]); // 并集持久化
+  const c = new Store({}, { info() {}, warn() {} }); // 重启复验：重注册 → 记录仍 index
+  await c.init();
+  assert.equal(c.getSymbol("cn:sh930700").kind, "index");
 });

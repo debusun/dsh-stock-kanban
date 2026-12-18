@@ -685,3 +685,47 @@ test("crypto 图表零变化判据：K 线与分时只问 OKX（腾讯 / EM host
     assert.ok(dead.body.errorDetail, "errorDetail 非空（末腿传输错误）");
   } finally { t.close(); globalThis.fetch = originalFetch; }
 });
+
+test("路由：动态指数添加与伪造声明边界（ADR-0011 + 评审修复）", async () => {
+  const t = await startServer();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes("127.0.0.1")) return originalFetch(url, init);
+    if (u.includes("qt.gtimg.cn")) {
+      const cell = (code, name) => `v_${code}="1~${name}~${code.slice(2)}~6703.98~6655.19~6675.13~15882512~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~20261217161421~48.79~0.73~x"`;
+      const text = u.includes("sh000819") ? cell("sh000819", "有色金属")
+        : u.includes("sh000905") ? cell("sh000905", "中证500")
+        : u.includes("sz300750") ? cell("sz300750", "宁德时代")
+        : u.includes("hk00700") ? 'v_hk00700="100~腾讯控股~00700~300.000~295.000~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~0~20261217161421~-5.00~-0.16~x"'
+        : "";
+      return { ok: true, arrayBuffer: async () => Buffer.from(text, "utf8") };
+    }
+    return { ok: false, status: 404 };
+  };
+  try {
+    // 目录外动态指数码：客户端带 kind=index → 校验通过 → 注册 + 记录 index
+    const dyn = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh000819", kind: "index" }) });
+    assert.equal(dyn.status, 200);
+    assert.equal(dyn.body.symbol.kind, "index");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+    // 静态目录指数（sh000905 中证500）：不注册也归一为 index
+    const cat = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sh000905" }) });
+    assert.equal(cat.status, 200);
+    assert.equal(cat.body.symbol.kind, "index");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]); // 静态码不落注册表
+    // 安全边界（评审修复 🔴1）：声明只是建议——正股码（sz30 股票段）声明 index 按解析器裁决归一为 stock，注册表零污染
+    const evil = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "cn", code: "sz300750", kind: "index" }) });
+    assert.equal(evil.status, 200);
+    assert.equal(evil.body.symbol.kind, "stock");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+    // hk 数字码与正股同形：此前可借声明把正股强改为指数（持仓剥除向量），现在注册分支不可达
+    const hk = await t.j("/stock-kanban/symbols/add", { method: "POST", headers: H(t.base), body: JSON.stringify({ ifRev: t.store.rev, market: "hk", code: "hk00700", kind: "index" }) });
+    assert.equal(hk.status, 200);
+    assert.equal(hk.body.symbol.kind, "stock");
+    assert.deepEqual(t.store.global.knownIndexCodes, ["cn:sh000819"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    t.close();
+  }
+});
