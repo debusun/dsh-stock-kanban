@@ -1235,4 +1235,6 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 - 节假日真实场景（非 synthetic 假日）的盘中冻结行为未活体验证——判例 1/5 为注入时钟模拟，真实节假日首日可按同一判据观察。
 - `2027-02` 及以后月份首载时为 CAL_EMPTY 等价（跨月推进后按需拉取，闸缓存挡重打）——机制由判例 5 覆盖，2027 年实际跨年行为待生产观察。
 
+**升级收口与重启复核（2026-12-21 18:51 CST，主人指令重启）**：`dshm_upgrade` 0.3.19 → 0.3.20 → `dshm_restart` → 3080 200；**积极探针全绿**——`/stock-kanban/breadth` 实时供数（date=2026-12-21 锚定当日、source=push2、error=null），`/health` breadth 键出现 `szse.cn` 账本：failures=0 / lastOkAt 非空 / 零错误（旧代码必无此键，ADR-0012 P6 判据兑现：新代码在役且日历腿装载成功）；装机四文件（src/breadth.mjs、fetch-gate、sessions、lib/client.js）与仓库 HEAD 逐字节一致、package=0.3.20、无孤儿件；diag 无 calendar 失败（成功路径零 diag，重启后零新失败）。产出评审（模板 B）结论「达成计划目标，v0.3.20 可维持」，台账 `.dsh-research/astock-output-review-scratch/ledger.md`（3 建议级全关）。
+**指针补记（评审 S2）**：ci-parity log `.dsh-research/ci-parity-logs/20261221T182210-08ea417.log`（OK @08ea417，克隆 597/597 + 产物新鲜度）。
 **指针**：实施计划 `docs/plans/2026-12-21-breadth-trading-calendar-implementation-plan.md`；ADR `docs/adr/0012-breadth-official-trading-calendar.md`；`set -o pipefail; node --test tests/breadth.test.mjs`（18 判例快跑）；`node scripts/probe-upstreams.mjs` 不含 szse（候选清单，未纳入）。
