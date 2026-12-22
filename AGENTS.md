@@ -18,7 +18,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 ## 仓库事实（易踩）
 
 - **热部署用脚本勿手搓**：`node scripts/hot-deploy.mjs <仓库相对路径...> [--dest 装机根] [--dry-run]`——050 纪律编码化（备份+同目录临时+rename 断链+逐字节 cmp 断言+nlink 核验），仓库相对路径＝装机相对路径；宿主重启前不生效（ESM 缓存）。（2026-11-17 retro：手搓 bash 循环曾因 src/ vs src/markets/ 路径写错致 MISMATCH，收尾断言拦下）
-- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（全部取数路径统一：`market` + `ns` 字段区分——`snap` 快照、`kline:<周期>` / `minute` 图表、`breadth` 涨跌家数；`chart.*.fail` 已于 2026-12-05 随美股图表链并入行情链而退役）/`route.status`，退避计数与 backoffMs 就在事件里；各账本退避状态另见 `/health` 的 `providers` 与 `breadth` 键。**记账机制唯一载体＝取数闸 `src/fetch-gate.mjs`**（GLOSSARY）——新增上游调用一律经它取数，勿再手写退避/在途合并；**补一条图表腿 = 改 `src/markets/chain.mjs` 的 `CHART_CHAINS` 一处 + 对应 markets 模块的 `kline` / `minute`**（ADR-0007 补章）。
+- **分时/图表线上故障先看 diag**：`~/.dsh/stock-kanban/stock-kanban-diag-<UTC日期>.jsonl`（errors 档默认开，文件名按 UTC 日期滚动）——`provider.fail`（全部取数路径统一：`market` + `ns` 字段区分——`snap` 快照、`kline:<周期>` / `minute` 图表、`breadth` 涨跌家数、`calendar` 交易日历；`chart.*.fail` 已于 2026-12-05 随美股图表链并入行情链而退役）/`route.status`，退避计数与 backoffMs 就在事件里；各账本退避状态另见 `/health` 的 `providers` 与 `breadth` 键。**记账机制唯一载体＝取数闸 `src/fetch-gate.mjs`**（GLOSSARY）——新增上游调用一律经它取数，勿再手写退避/在途合并；**补一条图表腿 = 改 `src/markets/chain.mjs` 的 `CHART_CHAINS` 一处 + 对应 markets 模块的 `kline` / `minute`**（ADR-0007 补章）。
 - **上游可达性一键矩阵**：`node scripts/probe-upstreams.mjs [--f56]`——EM 双协议/编号镜像域/Yahoo 双域/雪球引导/binance/腾讯逐源结论 + DNS 栈；EM 恢复可达后 `--f56` 一键定谳美股分时量纲（§12.67 未验证项）。
 - **活体轮询拍探针（切片 / 门控类改动的现场取证）**：`node scripts/cdp-poll-probe.mjs probe [label] [minTicks] [maxWaitMs]`——面板打开期间每拍是否重建 chrome（picker 批次 / option 身份 / header 变更 + 页内 fetch 记录）；`reload` 子命令＝热部署后硬刷新 + 指纹硬比对。红转绿用法、退出码与判读规则见脚本头注；纪律同 `scripts/cdp-shot.mjs`（重活前 chrome 清零、用完 `--down`）。读数 `verdict=INVALID` 勿引用——先看页面错误条（§12.78 探针自伤实录）。
 - **npm 页 README 来自发布 tarball**：改 GitHub README 不改 npm 页，随下次发版生效；渲染面守卫见 `tests/readme-portability.test.mjs`（禁浮动排版，v0.2.1 错位实录）。
@@ -30,6 +30,7 @@ DSH 插件（盯盘胶囊 + 面板 + 分时/K 线）。运行时零 npm 依赖�
 - 客户端单测勿钉随真实时钟漂移的状态值（badgeKind / isMarketOpen / 休市判定随时钟翻转）——断言容器存在性/位置，或注入可控时钟。（2026-11-15 实录：18:51 跑测时 A股已收市，hero 徽章 hidden 断言假败。）
 - 标的池 `data/*.json` 由 `scripts/refresh-pools.mjs` 生成（`data/manifest.json` 登记来源与哈希，`tests/data-provenance.test.mjs` 校验）：**不得手改**；来源架构与刷新流程见 `data/README.md`。当前为多行规范化格式（2 空格缩进、按代码升序）。
 - **基线数字与测量语境当场实跑**：引用测试计数 / 时延读数一律以当前 HEAD 当场实跑，并注明测量语境（进程冷暖、上游 RTT 窗）——不得沿用 verification 上节记录（2026-12-09 retro 两起：§12.79 的 579 在新 HEAD 已是 580，计划初稿沿用致返工；m2 验收线未注明冷/暖与 RTT 语境，两轮评审均未察觉，执行时才暴露）。
+- **新增上游取数前先过「源验收四条」**：不用注册/key、不绕反爬、能说清单位与日期口径、有第二来源可对数——四条全过才接，接入时在 `docs/verification.md` 记双源对数结果与数据边界（口径承 a-stock-data 整合记录，2026-12-21 导入；ADR-0012 即按此办理）。
 
 ## 文档索引
 

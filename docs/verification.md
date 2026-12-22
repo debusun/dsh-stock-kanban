@@ -1223,3 +1223,18 @@ P6（退避期含陈旧缓存时主源缓存优先于备源新鲜度）维持既
 | 12.82 | ADR-0011 评审修复（2026-12-17 同日，双模型评审 🔴×2 + 🟡×1 采纳）：①号段门禁收敛 cn-only isDynamicIndexShape 三处共用 + 路由注册以 resolved.kind 为准（hk 借声明强改正股→重载剥持仓的实测向量封死）；②备份迁移闭环——payload 附加 knownIndexCodes（向后兼容）+ parseImportPayload 注册先于归一化 + importAll 第三参并入持久化（跨机 imported=0 整条丢弃实录修复）；③注册表污染自愈。评审复现三脚本复验转绿（hk 正股保持 stock/持仓 100+300 完好/新机 index 存活且注册表落盘）；全量 589→591 |
 
 | 12.83 | v0.3.19 发版（2026-12-17 22:04–22:07 CST）：池刷新 dry-run fail-closed（深交所封锁，与 0.3.17/18 同形态）跳过；bump 三处 + 重建产物；敏感面零命中（base=v0.3.19）；ci-parity OK @ 2351e6d（克隆环境 591/591 + 产物新鲜度；首两跑夭折为操作失误——node 误跑 shell 脚本 / head SIGPIPE 杀管线留孤儿测试进程占锁，候锁后重跑通过，非代码问题）；push main + tag（pre-push 全量在链通过）；release-monitor 两阶段全绿，RELEASE_LIVE=yes / RELEASE_INSTALLABLE=yes；tarball 核证：包内 0.3.19、lib/client.js 与 HEAD 逐字节一致。机读事实不手抄：/tmp/rel-0-3-19.log 与 gh run list / npm view dsh-stock-kanban 可查 |
+
+| 12.84 | breadth 官方交易日历腿 + a-stock-data 知识导入（ADR-0012，2026-12-21，随 v0.3.20 发版）：深交所月度日历（`monthList`，`jybz` 0/1）经取数闸预载上月/当月/下月三张（ns=calendar，闸缓存 24h，null 月表同样缓存挡重打），交易日推导与开市判定以已加载月份为准（含调休周末），未加载/结构非法/网络失败一律静默回退周末/盘前推断、绝不使 breadth error 置位——GLOSSARY「涨跌家数」明文已知限制「法定节假日不建模」销账（词条 + breadth.mjs 区头注释两处同步），节假日工作日不再误标交易日、不再每 60s 空轮询。知识面：GLOSSARY 新词条「源风控与限流」「北向资金」+「行情链」链序原则句 + AGENTS「源验收四条」纪律（知识源 a-stock-data，Apache 2.0）。改动面：src/breadth.mjs、tests/breadth.test.mjs、GLOSSARY、AGENTS、docs/adr/0012、docs/plans/2026-12-21-*；零新 UI 键、零依赖、client/ 与四 bundle 文件未动 |
+
+**ADR-0012 执行与验证（2026-12-21）**：实施计划经独立评审 Agent 两轮（模板 A，问题台账 `.dsh-research/astock-plan-review-scratch/ledger.md`，P1–P7 全部接受修改并复核通过、0 待决策）。测试先行：存量 12 判例夹具迁移为 URL 路由式（szse 分流；合计断言判例 2/并发合并改按腿分列，防机械替换恒真化）+ 新增判例 1–6，红灯态 12 绿/6 红 → 实现 18/18 绿；全量基线 591/0（冷进程 ~60s，HEAD 实跑）→ 终局 597/0（冷进程 ~58s，当场实跑），+6 恰为判例 1–6。执行期偏差一处（计划外修正）：`calMonths` 由模块级改入 `createBreadth` 闭包——模块级共享状态在多实例/多判例下互相污染（判例 1 加载的月表泄漏给判例 2/3/4/6 实录），闭包化同时是生产正确性修正（多实例不共账）。
+
+**szse 可达性与双源对数（2026-12-21，部署机实跑）**：`monthList?month=2026-12` 连测 3/3 HTTP 200（其中一次前置 HEAD 探测 000 为瞬时抖动）；真实返回全月 31 日逐日 `jyrq` ISO + `jybz` "0"/"1" 字符串，与实现轻校验形态完全吻合，周末（12-05/06）jybz=0 与日历常识逐日一致（第二源对数口径：全月完整性 + 周末常识 + a-stock-data §12.1–12.4 同源端点引据）。**端点级不对称实录**：`refresh-pools` 依赖的 ShowReport 端点同机 fail-closed（与 0.3.17–19 三版同形态），monthList 正常——同域不同端点封锁不一，佐证 GLOSSARY「源风控与限流」多子域多 WAF 条目。日历腿生产在役行为：szse 失败场景静默回退推断（判例 3/4 覆盖），error 恒不置位。
+
+**残留 / 未验证**：
+- T6 Step 6 热验（hot-deploy + 宿主重启 + `/health` 出 szse 账本积极探针）本轮未执行（可选项；宿主重启需主人窗口）——下次宿主重启后按计划判据补验：breadth 键出现 szse 子键即新代码在役。
+- 节假日真实场景（非 synthetic 假日）的盘中冻结行为未活体验证——判例 1/5 为注入时钟模拟，真实节假日首日可按同一判据观察。
+- `2027-02` 及以后月份首载时为 CAL_EMPTY 等价（跨月推进后按需拉取，闸缓存挡重打）——机制由判例 5 覆盖，2027 年实际跨年行为待生产观察。
+
+**升级收口与重启复核（2026-12-21 18:51 CST，主人指令重启）**：`dshm_upgrade` 0.3.19 → 0.3.20 → `dshm_restart` → 3080 200；**积极探针全绿**——`/stock-kanban/breadth` 实时供数（date=2026-12-21 锚定当日、source=push2、error=null），`/health` breadth 键出现 `szse.cn` 账本：failures=0 / lastOkAt 非空 / 零错误（旧代码必无此键，ADR-0012 P6 判据兑现：新代码在役且日历腿装载成功）；装机四文件（src/breadth.mjs、fetch-gate、sessions、lib/client.js）与仓库 HEAD 逐字节一致、package=0.3.20、无孤儿件；diag 无 calendar 失败（成功路径零 diag，重启后零新失败）。产出评审（模板 B）结论「达成计划目标，v0.3.20 可维持」，台账 `.dsh-research/astock-output-review-scratch/ledger.md`（3 建议级全关）。
+**指针补记（评审 S2）**：ci-parity log `.dsh-research/ci-parity-logs/20261221T182210-08ea417.log`（OK @08ea417，克隆 597/597 + 产物新鲜度）。
+**指针**：实施计划 `docs/plans/2026-12-21-breadth-trading-calendar-implementation-plan.md`；ADR `docs/adr/0012-breadth-official-trading-calendar.md`；`set -o pipefail; node --test tests/breadth.test.mjs`（18 判例快跑）；`node scripts/probe-upstreams.mjs` 不含 szse（候选清单，未纳入）。
